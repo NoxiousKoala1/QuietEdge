@@ -108,11 +108,13 @@
     <string name="lsp_status_active">LSPosed 已激活</string>
     <string name="lsp_status_inactive">未激活</string>
     <string name="lsp_inactive_tip">在 LSPosed 中启用 QuietEdge 模块 → 勾选目标视频 App 作用域 → 强行停止并重开目标 App 即可生效（零轮询，不影响未勾选应用）。</string>
-    <string name="lsp_active_tip">修改后下次切入/播放时自动热重载；若部分钩子未生效，请强行停止目标视频 App 后重开。</string>
+    <string name="lsp_active_tip">修改后下次切入/播放自动热重载。若部分国产系统「小窗」仍暂停，请开启「所有场景强制保持焦点」并强行停止目标 App 后重开，也可在 LSPosed 日志中搜索 QuietEdge 查看拦截记录。</string>
     <string name="lsp_block_brightness_title">拦截窗口亮度覆盖</string>
     <string name="lsp_block_brightness_desc">彻底禁止目标 App 修改 window.screenBrightness，使其严格服从系统亮度与亮度锁</string>
     <string name="lsp_focus_multi_title">小窗 / 分屏 / 画中画失焦不暂停</string>
     <string name="lsp_focus_multi_desc">在其他 App 操作时保持窗口焦点状态，防止播放器自动暂停</string>
+    <string name="lsp_auto_pause_title">拦截失焦触发的播放器暂停</string>
+    <string name="lsp_auto_pause_desc">阻断 ON_PAUSE / MediaPlayer / AudioTrack / ExoPlayer / IjkPlayer 自动暂停（不影响手动点暂停）</string>
     <string name="lsp_focus_always_title">所有场景强制保持焦点</string>
     <string name="lsp_focus_always_desc">不限于分屏/小窗（注意：部分弹窗或输入法场景建议保持关闭）</string>
     <string name="lsp_audio_focus_title">拦截音频焦点抢占</string>

@@ -868,6 +868,11 @@ class MainActivity : AppCompatActivity() {
             tick(button)
             updateLspConfig { it.copy(keepFocusInMultiWindow = checked) }
         }
+        switchLspAutoPause.setOnCheckedChangeListener { button, checked ->
+            if (isBindingUi) return@setOnCheckedChangeListener
+            tick(button)
+            updateLspConfig { it.copy(blockAutoPause = checked) }
+        }
         switchLspFocusAlways.setOnCheckedChangeListener { button, checked ->
             if (isBindingUi) return@setOnCheckedChangeListener
             tick(button)
@@ -923,6 +928,7 @@ class MainActivity : AppCompatActivity() {
         try {
             switchLspBrightness.isChecked = cfg.blockWindowBrightness
             switchLspFocusMulti.isChecked = cfg.keepFocusInMultiWindow
+            switchLspAutoPause.isChecked = cfg.blockAutoPause
             switchLspFocusAlways.isChecked = cfg.keepFocusAlways
             switchLspAudioFocus.isChecked = cfg.blockAudioFocusLoss
 

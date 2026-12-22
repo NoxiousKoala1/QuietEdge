@@ -19,6 +19,59 @@ class LspConfigTest {
     }
 
     @Test
+    fun isMultiWindowConfigString_detectsOemFreeformModes() {
+        assertTrue(LspMath.isMultiWindowConfigString("{1.0 460mcc mWindowingMode=freeform}"))
+        assertTrue(LspMath.isMultiWindowConfigString("{mWindowingMode=5}"))
+        assertTrue(LspMath.isMultiWindowConfigString("{mWindowingMode=6 multi-window}"))
+        assertTrue(LspMath.isMultiWindowConfigString("{mWindowingMode=2 pinned}"))
+        assertFalse(LspMath.isMultiWindowConfigString("{1.0 460mcc mWindowingMode=fullscreen}"))
+    }
+
+    @Test
+    fun shouldBlockPlayerPause_blocksLifecycleAndWindowOnly() {
+        // Inside 1200ms auto-pause window -> blocked
+        assertTrue(
+            LspMath.shouldBlockPlayerPause(
+                blockAutoPause = true,
+                focusProtectionActive = true,
+                nowMs = 5000L,
+                lastAutoPauseEventMs = 4200L,
+                stackMethodNames = listOf("onClick", "togglePlay")
+            )
+        )
+        // Manual tap outside window -> allowed!
+        assertFalse(
+            LspMath.shouldBlockPlayerPause(
+                blockAutoPause = true,
+                focusProtectionActive = true,
+                nowMs = 8000L,
+                lastAutoPauseEventMs = 4200L,
+                stackMethodNames = listOf("onClick", "togglePlay")
+            )
+        )
+        // Call stack contains lifecycle callback even outside window -> blocked
+        assertTrue(
+            LspMath.shouldBlockPlayerPause(
+                blockAutoPause = true,
+                focusProtectionActive = true,
+                nowMs = 9000L,
+                lastAutoPauseEventMs = 0L,
+                stackMethodNames = listOf("pause", "onPause", "performPause")
+            )
+        )
+        // Disabled toggle -> allowed
+        assertFalse(
+            LspMath.shouldBlockPlayerPause(
+                blockAutoPause = false,
+                focusProtectionActive = true,
+                nowMs = 5000L,
+                lastAutoPauseEventMs = 4900L,
+                stackMethodNames = listOf("onPause")
+            )
+        )
+    }
+
+    @Test
     fun isAudioFocusLoss_matchesAllLossTypesAndIgnoresGain() {
         assertTrue(LspMath.isAudioFocusLoss(LspMath.AUDIOFOCUS_LOSS))
         assertTrue(LspMath.isAudioFocusLoss(LspMath.AUDIOFOCUS_LOSS_TRANSIENT))
@@ -36,10 +89,8 @@ class LspConfigTest {
     @Test
     fun effectiveGainMb_combinesExplicitDbAndOverflowHeadroom() {
         assertEquals(0, LspMath.effectiveGainMb(0, 100))
-        // 200% overflow is ~+6.02 dB -> 602 mB
         val overflowOnly = LspMath.effectiveGainMb(0, 200)
         assertTrue("Expected ~602 mB, got $overflowOnly", overflowOnly in 595..610)
-        // Clamped hard ceiling at +18 dB (1800 mB)
         assertEquals(LspConfig.MAX_TOTAL_GAIN_MB, LspMath.effectiveGainMb(15, 250))
     }
 }

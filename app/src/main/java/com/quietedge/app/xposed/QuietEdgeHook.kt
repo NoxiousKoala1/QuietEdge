@@ -9,6 +9,7 @@ import android.media.audiofx.LoudnessEnhancer
 import android.os.Build
 import android.view.Window
 import android.view.WindowManager
+import android.widget.VideoView
 import com.quietedge.app.data.LspConfig
 import com.quietedge.app.data.LspMath
 import de.robv.android.xposed.IXposedHookLoadPackage
@@ -21,14 +22,20 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * LSPosed module entry point (only executes inside apps enabled in LSPosed Scope).
+ * QuietEdge v2.1.0 LSPosed module entry point (executes ONLY inside apps enabled in LSPosed Scope).
  *
- * Capabilities:
- * 1. Prevents video apps from overriding `window.attributes.screenBrightness`.
- * 2. Keeps playback active in split-screen / freeform / PiP (or always) by suppressing
- *    window focus loss, top-resumed loss, and AudioFocus loss callbacks (never crashes onPause).
- * 3. True per-app audio boost: multiplies internal AudioTrack/MediaPlayer volume AND attaches
- *    a private `LoudnessEnhancer(audioSessionId)` solely to the target app's own sessions.
+ * 3-layer crash-safe anti-pause protection:
+ * 1. Focus & OEM multi-window detection (`onWindowFocusChanged`, `hasWindowFocus`, `onTopResumedActivityChanged`,
+ *    plus Configuration `freeform`/`mWindowingMode` detection for HyperOS/ColorOS/OriginOS small windows).
+ * 2. Safe lifecycle guard (records timestamp in `onPause`/`onStop` without ever breaking `super.onPause()`,
+ *    and suppresses AndroidX `LifecycleRegistry.handleLifecycleEvent(ON_PAUSE)`).
+ * 3. Smart automatic player pause blocker (`MediaPlayer.pause`, `AudioTrack.pause`, `VideoView.pause`,
+ *    Media3/ExoPlayer2 `setPlayWhenReady(false)`, IjkMediaPlayer `pause`/`_pause`) — blocks ONLY pauses
+ *    triggered during a focus-loss/lifecycle window or lifecycle call stack so manual Pause still works!
+ *
+ * Plus:
+ * - Blocks `Window.setAttributes()` screenBrightness overrides.
+ * - True per-app audio boost via internal volume scaling + private `audioSessionId` LoudnessEnhancer.
  */
 class QuietEdgeHook : IXposedHookLoadPackage {
 
@@ -40,6 +47,12 @@ class QuietEdgeHook : IXposedHookLoadPackage {
     @Volatile
     private var cachedConfig: LspConfig = LspConfig()
 
+    @Volatile
+    private var lastAutoPauseEventMs = 0L
+
+    @Volatile
+    private var lastFocusProtectionActive = false
+
     private val hookedFocusListenerClasses = ConcurrentHashMap.newKeySet<Class<*>>()
     private val sessionEnhancers = ConcurrentHashMap<Int, LoudnessEnhancer>()
 
@@ -49,17 +62,25 @@ class QuietEdgeHook : IXposedHookLoadPackage {
             return
         }
 
-        // Load module preferences lazily via LSPosed New XSharedPreferences (API 93+).
         xPrefs = runCatching {
             XSharedPreferences(SELF_PACKAGE, LspConfig.PREFS_NAME).apply {
                 makeWorldReadable()
             }
         }.getOrNull()
-        readConfig(force = true)
+        val cfg = readConfig(force = true)
+
+        XposedBridge.log(
+            "QuietEdge v2.1.0 loaded in ${lpparam.packageName} " +
+                "(multiWin=${cfg.keepFocusInMultiWindow}, always=${cfg.keepFocusAlways}, " +
+                "autoPause=${cfg.blockAutoPause}, audioFocus=${cfg.blockAudioFocusLoss}, " +
+                "vol=${cfg.audioVolumeBoostPercent}%, gain=+${cfg.audioGainDb}dB)"
+        )
 
         hookWindowBrightness()
-        hookWindowFocus()
+        hookWindowFocusAndLifecycle()
+        hookAndroidXLifecycle(lpparam.classLoader)
         hookAudioFocusLoss()
+        hookPlayerAutoPause(lpparam.classLoader)
         hookPerAppAudioBoost()
     }
 
@@ -76,6 +97,7 @@ class QuietEdgeHook : IXposedHookLoadPackage {
             keepFocusInMultiWindow = prefs.getBoolean(LspConfig.KEY_KEEP_FOCUS_MULTI_WINDOW, true),
             keepFocusAlways = prefs.getBoolean(LspConfig.KEY_KEEP_FOCUS_ALWAYS, false),
             blockAudioFocusLoss = prefs.getBoolean(LspConfig.KEY_BLOCK_AUDIO_FOCUS_LOSS, true),
+            blockAutoPause = prefs.getBoolean(LspConfig.KEY_BLOCK_AUTO_PAUSE, true),
             audioVolumeBoostPercent = prefs.getInt(LspConfig.KEY_AUDIO_VOLUME_PERCENT, 100),
             audioGainDb = prefs.getInt(LspConfig.KEY_AUDIO_GAIN_DB, 0)
         ).sanitized()
@@ -112,11 +134,45 @@ class QuietEdgeHook : IXposedHookLoadPackage {
                     }
                 }
             )
-        }.onFailure { XposedBridge.log("QuietEdge: setAttributes hook failed: ${it.message}") }
+        }
     }
 
-    // 2. Prevent focus-loss pausing safely (never swallows Activity.onPause() itself to avoid SuperNotCalledException).
-    private fun hookWindowFocus() {
+    // 2. Focus & lifecycle shield (records auto-pause window without ever breaking super.onPause()).
+    private fun hookWindowFocusAndLifecycle() {
+        runCatching {
+            XposedHelpers.findAndHookMethod(
+                Activity::class.java,
+                "onPause",
+                object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        val activity = param.thisObject as? Activity ?: return
+                        val cfg = readConfig(force = true)
+                        if (shouldKeepFocus(activity, cfg)) {
+                            markAutoPauseWindow(active = true, reason = "Activity.onPause")
+                        } else {
+                            lastFocusProtectionActive = false
+                        }
+                    }
+                }
+            )
+        }
+
+        runCatching {
+            XposedHelpers.findAndHookMethod(
+                Activity::class.java,
+                "onStop",
+                object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        val activity = param.thisObject as? Activity ?: return
+                        val cfg = readConfig(force = true)
+                        if (shouldKeepFocus(activity, cfg)) {
+                            markAutoPauseWindow(active = true, reason = "Activity.onStop")
+                        }
+                    }
+                }
+            )
+        }
+
         runCatching {
             XposedHelpers.findAndHookMethod(
                 Activity::class.java,
@@ -125,9 +181,15 @@ class QuietEdgeHook : IXposedHookLoadPackage {
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         val hasFocus = param.args[0] as? Boolean ?: return
-                        if (hasFocus) return
                         val activity = param.thisObject as? Activity ?: return
-                        if (shouldKeepFocus(activity, readConfig(force = true))) {
+                        if (hasFocus) {
+                            // Clear pause guard when returning cleanly to focus.
+                            lastAutoPauseEventMs = 0L
+                            return
+                        }
+                        val cfg = readConfig(force = true)
+                        if (shouldKeepFocus(activity, cfg)) {
+                            markAutoPauseWindow(active = true, reason = "onWindowFocusChanged(false)")
                             param.args[0] = true
                         }
                     }
@@ -161,9 +223,13 @@ class QuietEdgeHook : IXposedHookLoadPackage {
                     object : XC_MethodHook() {
                         override fun beforeHookedMethod(param: MethodHookParam) {
                             val isTop = param.args[0] as? Boolean ?: return
-                            if (isTop) return
                             val activity = param.thisObject as? Activity ?: return
+                            if (isTop) {
+                                lastAutoPauseEventMs = 0L
+                                return
+                            }
                             if (shouldKeepFocus(activity, readConfig(force = true))) {
+                                markAutoPauseWindow(active = true, reason = "onTopResumedActivityChanged(false)")
                                 param.result = null
                             }
                         }
@@ -173,23 +239,73 @@ class QuietEdgeHook : IXposedHookLoadPackage {
         }
     }
 
+    // Suppress AndroidX LifecycleRegistry ON_PAUSE (and ON_STOP in keepFocusAlways) for Lifecycle-aware players.
+    private fun hookAndroidXLifecycle(classLoader: ClassLoader) {
+        val registryClass = XposedHelpers.findClassIfExists(
+            "androidx.lifecycle.LifecycleRegistry",
+            classLoader
+        ) ?: return
+        val eventClass = XposedHelpers.findClassIfExists(
+            "androidx.lifecycle.Lifecycle\$Event",
+            classLoader
+        ) ?: return
+
+        runCatching {
+            XposedHelpers.findAndHookMethod(
+                registryClass,
+                "handleLifecycleEvent",
+                eventClass,
+                object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        val cfg = readConfig()
+                        val eventName = (param.args[0] as? Enum<*>)?.name ?: return
+                        if (eventName == "ON_PAUSE" && (lastFocusProtectionActive || cfg.keepFocusAlways)) {
+                            markAutoPauseWindow(active = true, reason = "Lifecycle.ON_PAUSE")
+                            param.result = null
+                        } else if (eventName == "ON_STOP" && cfg.keepFocusAlways) {
+                            markAutoPauseWindow(active = true, reason = "Lifecycle.ON_STOP")
+                            param.result = null
+                        }
+                    }
+                }
+            )
+        }
+    }
+
     private fun shouldKeepFocus(activity: Activity, cfg: LspConfig): Boolean {
-        val multiWindow = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        val multiWindowApi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             runCatching { activity.isInMultiWindowMode }.getOrDefault(false)
         } else {
             false
         }
-        val pip = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val pipApi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             runCatching { activity.isInPictureInPictureMode }.getOrDefault(false)
         } else {
             false
         }
-        return LspMath.shouldSuppressFocusLoss(
+        val configMultiWin = if (!multiWindowApi && !pipApi) {
+            runCatching {
+                LspMath.isMultiWindowConfigString(activity.resources.configuration.toString())
+            }.getOrDefault(false)
+        } else {
+            false
+        }
+        val active = LspMath.shouldSuppressFocusLoss(
             keepFocusAlways = cfg.keepFocusAlways,
             keepFocusInMultiWindow = cfg.keepFocusInMultiWindow,
-            isInMultiWindow = multiWindow,
-            isInPip = pip
+            isInMultiWindow = multiWindowApi || configMultiWin,
+            isInPip = pipApi
         )
+        if (active) {
+            lastFocusProtectionActive = true
+        }
+        return active
+    }
+
+    private fun markAutoPauseWindow(active: Boolean, reason: String) {
+        lastFocusProtectionActive = active
+        lastAutoPauseEventMs = System.currentTimeMillis()
+        XposedBridge.log("QuietEdge: focus/lifecycle event [$reason] marked")
     }
 
     // 3. Suppress AUDIOFOCUS_LOSS / TRANSIENT / CAN_DUCK callbacks on the target app's listeners.
@@ -241,9 +357,9 @@ class QuietEdgeHook : IXposedHookLoadPackage {
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         val cfg = readConfig()
-                        if (!cfg.blockAudioFocusLoss) return
                         val focusChange = param.args[0] as? Int ?: return
-                        if (LspMath.isAudioFocusLoss(focusChange)) {
+                        if (LspMath.isAudioFocusLoss(focusChange) && cfg.blockAudioFocusLoss) {
+                            markAutoPauseWindow(active = true, reason = "onAudioFocusChange($focusChange)")
                             param.result = null
                         }
                     }
@@ -252,9 +368,80 @@ class QuietEdgeHook : IXposedHookLoadPackage {
         }
     }
 
-    // 4. True per-app audio boost via internal volume scaling + private audioSessionId LoudnessEnhancer.
+    // 4. Smart automatic player pause blocker (covers system + Media3 + ExoPlayer2 + IjkMediaPlayer).
+    private fun hookPlayerAutoPause(classLoader: ClassLoader) {
+        val pauseHook = object : XC_MethodHook() {
+            override fun beforeHookedMethod(param: MethodHookParam) {
+                val cfg = readConfig()
+                val stack = Thread.currentThread().stackTrace.map { it.methodName }
+                val block = LspMath.shouldBlockPlayerPause(
+                    blockAutoPause = cfg.blockAutoPause,
+                    focusProtectionActive = lastFocusProtectionActive || cfg.keepFocusAlways,
+                    nowMs = System.currentTimeMillis(),
+                    lastAutoPauseEventMs = lastAutoPauseEventMs,
+                    stackMethodNames = stack
+                )
+                if (block) {
+                    XposedBridge.log("QuietEdge: blocked auto-pause in ${param.method.declaringClass.simpleName}.${param.method.name}")
+                    param.result = null
+                }
+            }
+        }
+
+        val playWhenReadyHook = object : XC_MethodHook() {
+            override fun beforeHookedMethod(param: MethodHookParam) {
+                val playWhenReady = param.args[0] as? Boolean ?: return
+                if (playWhenReady) return
+                val cfg = readConfig()
+                val stack = Thread.currentThread().stackTrace.map { it.methodName }
+                val block = LspMath.shouldBlockPlayerPause(
+                    blockAutoPause = cfg.blockAutoPause,
+                    focusProtectionActive = lastFocusProtectionActive || cfg.keepFocusAlways,
+                    nowMs = System.currentTimeMillis(),
+                    lastAutoPauseEventMs = lastAutoPauseEventMs,
+                    stackMethodNames = stack
+                )
+                if (block) {
+                    XposedBridge.log("QuietEdge: blocked setPlayWhenReady(false) in ${param.method.declaringClass.simpleName}")
+                    param.result = null
+                }
+            }
+        }
+
+        // Standard Android players
+        runCatching { XposedHelpers.findAndHookMethod(MediaPlayer::class.java, "pause", pauseHook) }
+        runCatching { XposedHelpers.findAndHookMethod(AudioTrack::class.java, "pause", pauseHook) }
+        runCatching { XposedHelpers.findAndHookMethod(VideoView::class.java, "pause", pauseHook) }
+
+        // Optional third-party player engines (only hooked if present in target app)
+        hookClassMethodIfExists(classLoader, "androidx.media3.exoplayer.ExoPlayerImpl", "setPlayWhenReady", Boolean::class.javaPrimitiveType!!, playWhenReadyHook)
+        hookClassMethodIfExists(classLoader, "androidx.media3.exoplayer.ExoPlayerImpl", "pause", hook = pauseHook)
+        hookClassMethodIfExists(classLoader, "com.google.android.exoplayer2.ExoPlayerImpl", "setPlayWhenReady", Boolean::class.javaPrimitiveType!!, playWhenReadyHook)
+        hookClassMethodIfExists(classLoader, "com.google.android.exoplayer2.SimpleExoPlayer", "setPlayWhenReady", Boolean::class.javaPrimitiveType!!, playWhenReadyHook)
+        hookClassMethodIfExists(classLoader, "tv.danmaku.ijk.media.player.IjkMediaPlayer", "pause", hook = pauseHook)
+        hookClassMethodIfExists(classLoader, "tv.danmaku.ijk.media.player.IjkMediaPlayer", "_pause", hook = pauseHook)
+    }
+
+    private fun hookClassMethodIfExists(
+        classLoader: ClassLoader,
+        className: String,
+        methodName: String,
+        paramType: Class<*>? = null,
+        hook: XC_MethodHook
+    ) {
+        val cls = XposedHelpers.findClassIfExists(className, classLoader) ?: return
+        runCatching {
+            if (paramType != null) {
+                XposedHelpers.findAndHookMethod(cls, methodName, paramType, hook)
+            } else {
+                XposedHelpers.findAndHookMethod(cls, methodName, hook)
+            }
+            XposedBridge.log("QuietEdge: attached pause hook on $className.$methodName")
+        }
+    }
+
+    // 5. True per-app audio boost via internal volume scaling + private audioSessionId LoudnessEnhancer.
     private fun hookPerAppAudioBoost() {
-        // AudioTrack.setVolume(float gain)
         runCatching {
             XposedHelpers.findAndHookMethod(
                 AudioTrack::class.java,
@@ -271,7 +458,6 @@ class QuietEdgeHook : IXposedHookLoadPackage {
             )
         }
 
-        // AudioTrack.setStereoVolume(float left, float right)
         runCatching {
             XposedHelpers.findAndHookMethod(
                 AudioTrack::class.java,
@@ -291,7 +477,6 @@ class QuietEdgeHook : IXposedHookLoadPackage {
             )
         }
 
-        // MediaPlayer.setVolume(float left, float right)
         runCatching {
             XposedHelpers.findAndHookMethod(
                 MediaPlayer::class.java,
@@ -311,7 +496,6 @@ class QuietEdgeHook : IXposedHookLoadPackage {
             )
         }
 
-        // Private AudioSession LoudnessEnhancer on AudioTrack.play() / release()
         runCatching {
             XposedHelpers.findAndHookMethod(
                 AudioTrack::class.java,
@@ -340,7 +524,6 @@ class QuietEdgeHook : IXposedHookLoadPackage {
             )
         }
 
-        // Private AudioSession LoudnessEnhancer on MediaPlayer.start() / release()
         runCatching {
             XposedHelpers.findAndHookMethod(
                 MediaPlayer::class.java,
@@ -400,6 +583,6 @@ class QuietEdgeHook : IXposedHookLoadPackage {
 
     companion object {
         private const val SELF_PACKAGE = "com.quietedge.app"
-        private const val CONFIG_RELOAD_DEBOUNCE_MS = 1500L
+        private const val CONFIG_RELOAD_DEBOUNCE_MS = 1200L
     }
 }
