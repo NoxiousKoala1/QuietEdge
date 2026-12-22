@@ -63,7 +63,16 @@
 - **媒体音量锁定**：注册 `BroadcastReceiver` 监听 `android.media.VOLUME_CHANGED_ACTION`，无需额外危险权限，防误触回弹。
 - **熄屏时间锁定**：支持临时设为 `15 分钟` / `30 分钟` / `常亮`，关闭锁定后自动还原系统原本的熄屏超时设置。
 
-### 4. 自适应深色 / 浅色 Material You 界面
+### 4. 指定应用音量增强（v1.1.0）
+
+- 针对默认声音偏小的视频 App，可为每个应用单独设置**目标媒体音量**与可选的 **`LoudnessEnhancer` 响度增益（`+0 ~ +12 dB`）**。
+- 切入目标应用时自动保存原音量并应用增强；下拉通知栏（`SystemUI`）或短暂切回 `QuietEdge` 不会误撤销；切出到其他应用时立即恢复原音量并释放音效对象。
+- 若启用了「媒体音量锁定」，会与增强规则自动协同，避免互相拉扯。
+- 仅在启用规则时订阅 `TYPE_WINDOW_STATE_CHANGED`（只读包名、不读屏幕内容、零轮询）；未启用时恢复 `eventTypes = 0`。
+- 使用 `<queries>` 声明列出桌面应用，无需申请敏感的 `QUERY_ALL_PACKAGES` 权限。
+  > **关于「失焦自动暂停」**：`QuietEdge` 悬浮层全程使用 `FLAG_NOT_FOCUSABLE` 且不申请音频焦点，不会打断播放。若某个视频 App 在切后台/失焦时自动暂停，受 Android 沙盒限制普通第三方应用无法阻止其内部回调，建议在播放器内开启「画中画 / 小窗 / 后台播放」。
+
+### 5. 自适应深色 / 浅色 Material You 界面
 
 <p align="center">
   <img src="docs/images/ui-showcase.svg" alt="深浅色界面设计预览" width="100%" />

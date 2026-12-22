@@ -45,7 +45,8 @@ class GuardService : Service() {
                     dimOverlayEnabled = false,
                     brightnessLockEnabled = false,
                     volumeLockEnabled = false,
-                    timeoutLockEnabled = false
+                    timeoutLockEnabled = false,
+                    appBoostEnabled = false
                 )
             }
             teardownAndStop()
@@ -61,6 +62,7 @@ class GuardService : Service() {
         promoteToForeground(config)
         overlayController.applyConfig(config)
         locksManager.applyConfig(config)
+        com.quietedge.app.core.AppVolumeBooster.applyConfig(this, config)
         return START_STICKY
     }
 
@@ -71,6 +73,7 @@ class GuardService : Service() {
 
     override fun onDestroy() {
         overlayController.removeAllViews()
+        com.quietedge.app.core.AppVolumeBooster.releaseAndRestore(this, restoreVolume = true)
         // Restore original settings cleanly if service stops while locks are disabled or torn down.
         val cfg = GuardState.getConfig(this)
         if (!cfg.brightnessLockEnabled && !cfg.timeoutLockEnabled) {
@@ -86,6 +89,7 @@ class GuardService : Service() {
 
     private fun teardownAndStop() {
         overlayController.removeAllViews()
+        com.quietedge.app.core.AppVolumeBooster.releaseAndRestore(this, restoreVolume = true)
         locksManager.releaseAll(restoreSystemValues = true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -118,12 +122,15 @@ class GuardService : Service() {
     }
 
     private fun buildNotification(config: GuardConfig): Notification {
-        val activeParts = ArrayList<String>(5)
+        val activeParts = ArrayList<String>(6)
         if (config.overlayEnabled) activeParts.add(getString(R.string.status_part_overlay))
         if (config.dimOverlayEnabled) activeParts.add(getString(R.string.status_part_dim))
         if (config.brightnessLockEnabled) activeParts.add(getString(R.string.status_part_brightness))
         if (config.volumeLockEnabled) activeParts.add(getString(R.string.status_part_volume))
         if (config.timeoutLockEnabled) activeParts.add(getString(R.string.status_part_timeout))
+        if (config.appBoostEnabled && config.appBoostRules.isNotEmpty()) {
+            activeParts.add(getString(R.string.status_part_boost))
+        }
         val text = activeParts.joinToString(" · ").ifEmpty { getString(R.string.notif_content_idle) }
 
         val openIntent = Intent(this, MainActivity::class.java).apply {

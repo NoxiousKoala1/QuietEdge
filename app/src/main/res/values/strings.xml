@@ -88,18 +88,33 @@
     <string name="timeout_always">常亮</string>
     <string name="tile_include_timeout">快捷磁贴同时切换熄屏锁定</string>
 
+    <!-- Per-App Volume Boost Card -->
+    <string name="section_app_boost">指定应用音量增强</string>
+    <string name="status_part_boost">音量增强</string>
+    <string name="app_boost_title">按应用自动增强音量</string>
+    <string name="app_boost_desc">切入指定 App 时自动提高媒体音量并叠加响度增强，切出自动恢复原音量</string>
+    <string name="app_boost_need_access">需开启「辅助服务」才能感应切换应用（仅读取包名，不读取屏幕内容）</string>
+    <string name="app_boost_gain_ok">系统响度增强（LoudnessEnhancer）：当前设备支持</string>
+    <string name="app_boost_gain_fallback">此 ROM 限制全局响度音效，仍可自动切换目标媒体音量</string>
+    <string name="app_boost_empty">暂未添加应用，点击右上角「选择应用」添加声音偏小的视频 App</string>
+    <string name="btn_add_app">选择应用</string>
+    <string name="btn_remove">移除</string>
+    <string name="label_rule_target_volume">进入时媒体音量（最左为不改动）</string>
+    <string name="label_rule_gain">响度增强增益（LoudnessEnhancer）</string>
+    <string name="app_boost_tip">说明：QuietEdge 悬浮层全程不抢占焦点或音频焦点。若某个视频 App 切后台/失焦时自动暂停，受 Android 沙盒限制无法由外部拦截，建议在播放器内开启「画中画 / 小窗 / 后台播放」。</string>
+
     <!-- Permissions Card -->
     <string name="section_permissions">权限与性能</string>
     <string name="perm_overlay">悬浮窗权限</string>
-    <string name="perm_overlay_desc">用于绘制透明防误触护栏</string>
+    <string name="perm_overlay_desc">用于绘制透明防误触护栏与压暗层</string>
     <string name="perm_write_settings">修改系统设置</string>
     <string name="perm_write_settings_desc">用于亮度锁定与熄屏时间恢复</string>
-    <string name="perm_accessibility">通知栏辅助（可选）</string>
-    <string name="perm_accessibility_desc">零事件读取，仅用于下滑展开通知栏</string>
+    <string name="perm_accessibility">辅助服务（可选）</string>
+    <string name="perm_accessibility_desc">不读取屏幕内容；用于下滑拉通知栏及按应用切换音量</string>
     <string name="perm_notification">通知权限（可选）</string>
     <string name="perm_notification_desc">显示极简静音运行状态通知</string>
     <string name="perm_battery">忽略电池优化（可选）</string>
-    <string name="perm_battery_desc">避免后台播放视频时护栏被系统回收</string>
+    <string name="perm_battery_desc">避免切出 QuietEdge 或播放视频时护栏被系统回收</string>
     <string name="status_granted">已就绪</string>
     <string name="status_missing">去授权</string>
     <string name="status_optional">可选开启</string>

@@ -70,7 +70,7 @@ class SystemLocksManager(private val context: Context) {
 
     private val volumeReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
-            if (isApplyingVolume) return
+            if (isApplyingVolume || AppVolumeBooster.isCurrentlyAdjustingVolume()) return
             val cfg = currentConfig
             if (!cfg.volumeLockEnabled) return
             val stream = intent?.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1) ?: -1
@@ -247,6 +247,10 @@ class SystemLocksManager(private val context: Context) {
 
     private fun resolveVolumeTarget(config: GuardConfig): Int {
         val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val boostedTarget = AppVolumeBooster.activeRule?.targetVolume
+        if (config.appBoostEnabled && boostedTarget != null && boostedTarget >= 0) {
+            return boostedTarget.coerceIn(0, maxVol)
+        }
         return if (config.lockedVolume >= 0) {
             config.lockedVolume.coerceIn(0, maxVol)
         } else {

@@ -20,15 +20,19 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.quietedge.app.R
+import android.content.Intent
+import com.quietedge.app.core.AppVolumeBooster
 import com.quietedge.app.core.GuardState
 import com.quietedge.app.core.PermissionHelper
 import com.quietedge.app.core.SystemLocksManager
+import com.quietedge.app.data.AppBoostRule
 import com.quietedge.app.data.BrightnessCurve
 import com.quietedge.app.data.BrightnessScale
 import com.quietedge.app.data.GuardConfig
 import com.quietedge.app.data.TimeoutPreset
 import com.quietedge.app.data.TopZoneMode
 import com.quietedge.app.databinding.ActivityMainBinding
+import com.quietedge.app.databinding.ItemAppBoostRuleBinding
 import com.quietedge.app.service.GuardTileService
 import com.quietedge.app.service.LockTileService
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -40,6 +44,7 @@ class MainActivity : AppCompatActivity() {
     private var isBindingUi = false
     private var previewLandscape = true
     private var maxMediaVolume = 15
+    private var lastRenderedRuleKeys: List<String> = emptyList()
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -355,6 +360,22 @@ class MainActivity : AppCompatActivity() {
             GuardState.update(this@MainActivity) { it.copy(tileIncludeTimeout = checked) }
         }
 
+        // Per-app volume boost
+        switchAppBoost.setOnCheckedChangeListener { button, checked ->
+            if (isBindingUi) return@setOnCheckedChangeListener
+            tick(button)
+            GuardState.update(this@MainActivity) { it.copy(appBoostEnabled = checked) }
+            if (checked && !PermissionHelper.isShadeAccessibilityEnabled(this@MainActivity)) {
+                toast(getString(R.string.app_boost_need_access))
+                startActivity(PermissionHelper.accessibilitySettingsIntent())
+            }
+        }
+
+        btnAddBoostApp.setOnClickListener {
+            tick(it)
+            showBoostAppPicker()
+        }
+
         // Permission rows
         rowPermOverlay.setOnClickListener {
             startActivity(PermissionHelper.overlaySettingsIntent(this@MainActivity))
@@ -522,6 +543,34 @@ class MainActivity : AppCompatActivity() {
                 active = config.anyLockEnabled,
                 subText = lockSub
             )
+
+            // Per-app volume boost card
+            switchAppBoost.isChecked = config.appBoostEnabled
+            tvAppBoostHint.text = getString(
+                if (config.appBoostEnabled && !accessOk) R.string.app_boost_need_access
+                else R.string.app_boost_desc
+            )
+            tvAppBoostHint.setTextColor(
+                ContextCompat.getColor(
+                    this@MainActivity,
+                    if (config.appBoostEnabled && !accessOk) R.color.gg_amber
+                    else R.color.gg_text_secondary
+                )
+            )
+            val gainSupport = AppVolumeBooster.probeGainSupport()
+            tvGainSupportBadge.text = getString(
+                if (gainSupport == AppVolumeBooster.GainSupport.SUPPORTED) R.string.app_boost_gain_ok
+                else R.string.app_boost_gain_fallback
+            )
+            tvGainSupportBadge.setTextColor(
+                ContextCompat.getColor(
+                    this@MainActivity,
+                    if (gainSupport == AppVolumeBooster.GainSupport.SUPPORTED) R.color.gg_emerald
+                    else R.color.gg_amber
+                )
+            )
+            tvBoostEmpty.visibility = if (config.appBoostRules.isEmpty()) View.VISIBLE else View.GONE
+            renderBoostRules(config.appBoostRules)
         } finally {
             isBindingUi = false
         }
@@ -674,6 +723,129 @@ class MainActivity : AppCompatActivity() {
                 else -> Unit
             }
         }
+    }
+
+    private fun renderBoostRules(rules: List<AppBoostRule>) {
+        val container = binding.containerBoostRules
+        val keys = rules.map { it.packageName }
+        if (keys == lastRenderedRuleKeys && container.childCount == rules.size) {
+            // Update slider labels without recreating views mid-drag.
+            rules.forEachIndexed { index, rule ->
+                val child = container.getChildAt(index) ?: return@forEachIndexed
+                val row = ItemAppBoostRuleBinding.bind(child)
+                val targetLabel = if (rule.targetVolume < 0) "保持当前" else "${rule.targetVolume}/$maxMediaVolume"
+                row.tvRuleVolVal.text = targetLabel
+                row.tvRuleGainVal.text = "+${rule.loudnessGainMb / 100} dB"
+            }
+            return
+        }
+
+        lastRenderedRuleKeys = keys
+        container.removeAllViews()
+
+        for (rule in rules) {
+            val row = ItemAppBoostRuleBinding.inflate(layoutInflater, container, false)
+            row.tvRuleAppName.text = rule.label
+            row.tvRulePackage.text = rule.packageName
+
+            row.sliderRuleVol.valueFrom = -1f
+            row.sliderRuleVol.valueTo = maxMediaVolume.toFloat()
+            row.sliderRuleVol.value = rule.targetVolume.coerceIn(-1, maxMediaVolume).toFloat()
+            row.tvRuleVolVal.text = if (rule.targetVolume < 0) "保持当前" else "${rule.targetVolume}/$maxMediaVolume"
+
+            val gainDb = (rule.loudnessGainMb / 100).coerceIn(0, 12)
+            row.sliderRuleGain.value = gainDb.toFloat()
+            row.tvRuleGainVal.text = "+$gainDb dB"
+
+            row.sliderRuleVol.addOnChangeListener { _, value, fromUser ->
+                if (!fromUser || isBindingUi) return@addOnChangeListener
+                val target = value.roundToInt().coerceIn(-1, maxMediaVolume)
+                row.tvRuleVolVal.text = if (target < 0) "保持当前" else "$target/$maxMediaVolume"
+                updateBoostRule(rule.packageName) { it.copy(targetVolume = target) }
+            }
+
+            row.sliderRuleGain.addOnChangeListener { _, value, fromUser ->
+                if (!fromUser || isBindingUi) return@addOnChangeListener
+                val db = value.roundToInt().coerceIn(0, 12)
+                row.tvRuleGainVal.text = "+$db dB"
+                updateBoostRule(rule.packageName) { it.copy(loudnessGainMb = db * 100) }
+            }
+
+            row.btnRemoveRule.setOnClickListener {
+                tick(it)
+                GuardState.update(this) { cfg ->
+                    cfg.copy(appBoostRules = cfg.appBoostRules.filterNot { r -> r.packageName == rule.packageName })
+                }
+            }
+
+            container.addView(row.root)
+        }
+    }
+
+    private fun updateBoostRule(packageName: String, transform: (AppBoostRule) -> AppBoostRule) {
+        GuardState.update(this) { cfg ->
+            cfg.copy(
+                appBoostRules = cfg.appBoostRules.map { rule ->
+                    if (rule.packageName == packageName) transform(rule) else rule
+                }
+            )
+        }
+    }
+
+    private fun showBoostAppPicker() {
+        val existingPkgs = GuardState.getConfig(this).appBoostRules.map { it.packageName }.toSet()
+        val pm = packageManager
+        val selfPkg = packageName
+
+        Thread {
+            val launcherIntent = Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+            }
+            val resolved = pm.queryIntentActivities(launcherIntent, 0)
+            val apps = resolved
+                .mapNotNull { info ->
+                    val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                    if (pkg == selfPkg || pkg in existingPkgs) return@mapNotNull null
+                    val label = info.loadLabel(pm)?.toString()?.trim().takeUnless { it.isNullOrEmpty() } ?: pkg
+                    pkg to label
+                }
+                .distinctBy { it.first }
+                .sortedBy { it.second.lowercase() }
+
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (apps.isEmpty()) {
+                    toast("没有更多可添加的应用")
+                    return@runOnUiThread
+                }
+                val labels = apps.map { "${it.second}\n${it.first}" }.toTypedArray()
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.btn_add_app)
+                    .setItems(labels) { _, which ->
+                        val (pkg, label) = apps[which]
+                        val defaultTargetVol = (maxMediaVolume * 0.8f).roundToInt().coerceIn(0, maxMediaVolume)
+                        val newRule = AppBoostRule(
+                            packageName = pkg,
+                            label = label,
+                            targetVolume = defaultTargetVol,
+                            loudnessGainMb = AppBoostRule.DEFAULT_GAIN_MB
+                        )
+                        GuardState.update(this) { cfg ->
+                            cfg.copy(
+                                appBoostEnabled = true,
+                                appBoostRules = cfg.appBoostRules + newRule
+                            )
+                        }
+                        if (!PermissionHelper.isShadeAccessibilityEnabled(this)) {
+                            toast(getString(R.string.app_boost_need_access))
+                        } else {
+                            toast("已添加「$label」")
+                        }
+                    }
+                    .setNegativeButton("取消", null)
+                    .show()
+            }
+        }.start()
     }
 
     private fun tick(view: View) {

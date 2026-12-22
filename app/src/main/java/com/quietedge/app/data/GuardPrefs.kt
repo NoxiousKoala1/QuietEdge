@@ -30,6 +30,8 @@ class GuardPrefs(context: Context) {
         lockedVolume = prefs.getInt(KEY_LOCKED_VOLUME, -1),
         timeoutLockEnabled = prefs.getBoolean(KEY_TIMEOUT_LOCK_ENABLED, false),
         timeoutPreset = TimeoutPreset.fromId(prefs.getInt(KEY_TIMEOUT_PRESET, TimeoutPreset.MIN_30.id)),
+        appBoostEnabled = prefs.getBoolean(KEY_APP_BOOST_ENABLED, false),
+        appBoostRules = AppBoostRuleCodec.decode(prefs.getString(KEY_APP_BOOST_RULES, "") ?: ""),
         tileIncludeTimeout = prefs.getBoolean(KEY_TILE_INCLUDE_TIMEOUT, false)
     ).sanitized()
 
@@ -54,6 +56,8 @@ class GuardPrefs(context: Context) {
             .putInt(KEY_LOCKED_VOLUME, c.lockedVolume)
             .putBoolean(KEY_TIMEOUT_LOCK_ENABLED, c.timeoutLockEnabled)
             .putInt(KEY_TIMEOUT_PRESET, c.timeoutPreset.id)
+            .putBoolean(KEY_APP_BOOST_ENABLED, c.appBoostEnabled)
+            .putString(KEY_APP_BOOST_RULES, AppBoostRuleCodec.encode(c.appBoostRules))
             .putBoolean(KEY_TILE_INCLUDE_TIMEOUT, c.tileIncludeTimeout)
             .apply()
     }
@@ -77,6 +81,10 @@ class GuardPrefs(context: Context) {
         get() = prefs.getInt(KEY_SAVED_SCREEN_TIMEOUT, -1)
         set(value) = prefs.edit().putInt(KEY_SAVED_SCREEN_TIMEOUT, value).apply()
 
+    var savedPreBoostVolume: Int
+        get() = prefs.getInt(KEY_SAVED_PRE_BOOST_VOLUME, -1)
+        set(value) = prefs.edit().putInt(KEY_SAVED_PRE_BOOST_VOLUME, value).apply()
+
     fun clearSavedBrightness() {
         prefs.edit()
             .remove(KEY_SAVED_BRIGHTNESS_MODE)
@@ -86,6 +94,10 @@ class GuardPrefs(context: Context) {
 
     fun clearSavedTimeout() {
         prefs.edit().remove(KEY_SAVED_SCREEN_TIMEOUT).apply()
+    }
+
+    fun clearSavedPreBoostVolume() {
+        prefs.edit().remove(KEY_SAVED_PRE_BOOST_VOLUME).apply()
     }
 
     companion object {
@@ -110,11 +122,14 @@ class GuardPrefs(context: Context) {
         private const val KEY_LOCKED_VOLUME = "locked_volume"
         private const val KEY_TIMEOUT_LOCK_ENABLED = "timeout_lock_enabled"
         private const val KEY_TIMEOUT_PRESET = "timeout_preset"
+        private const val KEY_APP_BOOST_ENABLED = "app_boost_enabled"
+        private const val KEY_APP_BOOST_RULES = "app_boost_rules"
         private const val KEY_TILE_INCLUDE_TIMEOUT = "tile_include_timeout"
 
         private const val KEY_DETECTED_MAX_BRIGHTNESS = "detected_max_brightness"
         private const val KEY_SAVED_BRIGHTNESS_MODE = "saved_brightness_mode"
         private const val KEY_SAVED_BRIGHTNESS = "saved_brightness"
         private const val KEY_SAVED_SCREEN_TIMEOUT = "saved_screen_timeout"
+        private const val KEY_SAVED_PRE_BOOST_VOLUME = "saved_pre_boost_volume"
     }
 }

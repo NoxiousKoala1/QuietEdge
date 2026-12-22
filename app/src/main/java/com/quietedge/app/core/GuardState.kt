@@ -43,6 +43,9 @@ object GuardState {
         // Ensure service starts only when needed, updates live when running, and stops immediately when idle.
         GuardService.sync(appContext, updated)
 
+        // Update zero-event / window-switch subscription for optional accessibility helper.
+        com.quietedge.app.service.ShadeAccessibilityService.syncEventSubscription(appContext, updated)
+
         // Request OS to refresh Quick Settings tiles smoothly.
         requestTileRefresh(appContext)
 

@@ -55,6 +55,10 @@ data class GuardConfig(
     val timeoutLockEnabled: Boolean = false,
     val timeoutPreset: TimeoutPreset = TimeoutPreset.MIN_30,
 
+    // Optional per-app volume boost rules (switches media volume + optional LoudnessEnhancer on app switch)
+    val appBoostEnabled: Boolean = false,
+    val appBoostRules: List<AppBoostRule> = emptyList(),
+
     // Quick Settings Lock tile preference: which locks it toggles
     val tileIncludeTimeout: Boolean = false
 ) {
@@ -62,13 +66,15 @@ data class GuardConfig(
         get() = brightnessLockEnabled || volumeLockEnabled || timeoutLockEnabled
 
     val anyFeatureEnabled: Boolean
-        get() = overlayEnabled || dimOverlayEnabled || anyLockEnabled
+        get() = overlayEnabled || dimOverlayEnabled || anyLockEnabled ||
+            (appBoostEnabled && appBoostRules.isNotEmpty())
 
     fun sanitized(): GuardConfig = copy(
         topHeightDp = topHeightDp.coerceIn(MIN_TOP_HEIGHT_DP, MAX_TOP_HEIGHT_DP),
         topWidthPercent = topWidthPercent.coerceIn(MIN_TOP_WIDTH_PERCENT, MAX_TOP_WIDTH_PERCENT),
         sideWidthDp = sideWidthDp.coerceIn(MIN_SIDE_WIDTH_DP, MAX_SIDE_WIDTH_DP),
         dimOverlayPercent = dimOverlayPercent.coerceIn(MIN_DIM_PERCENT, MAX_DIM_PERCENT),
+        appBoostRules = appBoostRules.map { it.sanitized() }.distinctBy { it.packageName },
         // Runtime clamps strictly to the device's real detected range via BrightnessScale.
         lockedBrightness = lockedBrightness.coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS_CEILING)
     )
