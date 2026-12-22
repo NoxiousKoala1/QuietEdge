@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sleek Obsidian Dark Palette -->
+    <color name="gg_bg">#0A0D14</color>
+    <color name="gg_surface">#141A25</color>
+    <color name="gg_surface_alt">#1C2433</color>
+    <color name="gg_stroke">#263145</color>
+
+    <color name="gg_text_primary">#F1F5F9</color>
+    <color name="gg_text_secondary">#94A3B8</color>
+    <color name="gg_text_tertiary">#64748B</color>
+
+    <color name="gg_accent">#7C8CFF</color>
+    <color name="gg_accent_soft">#267C8CFF</color>
+    <color name="gg_accent_text">#0A0D14</color>
+
+    <color name="gg_emerald">#34D399</color>
+    <color name="gg_emerald_soft">#2234D399</color>
+
+    <color name="gg_amber">#FBBF24</color>
+    <color name="gg_amber_soft">#22FBBF24</color>
+
+    <color name="gg_sky">#38BDF8</color>
+    <color name="gg_sky_soft">#2238BDF8</color>
+
+    <color name="gg_danger">#F87171</color>
+    <color name="gg_danger_soft">#22F87171</color>
+
+    <color name="gg_tile_active_bg">#7C8CFF</color>
+    <color name="gg_tile_inactive_bg">#1C2433</color>
+    <color name="gg_tile_active_fg">#0A0D14</color>
+    <color name="gg_tile_inactive_fg">#CBD5E1</color>
+
+    <color name="gg_preview_bezel">#2A354A</color>
+    <color name="gg_preview_screen">#0B101B</color>
+    <color name="gg_icon_bg">#4338CA</color>
+</resources>

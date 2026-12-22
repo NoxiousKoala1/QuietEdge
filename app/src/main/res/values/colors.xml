@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Refined Light Palette -->
+    <color name="gg_bg">#F3F5F9</color>
+    <color name="gg_surface">#FFFFFF</color>
+    <color name="gg_surface_alt">#EAEFF6</color>
+    <color name="gg_stroke">#DFE6F0</color>
+
+    <color name="gg_text_primary">#0F172A</color>
+    <color name="gg_text_secondary">#5B677A</color>
+    <color name="gg_text_tertiary">#8B97A8</color>
+
+    <color name="gg_accent">#4F46E5</color>
+    <color name="gg_accent_soft">#1A4F46E5</color>
+    <color name="gg_accent_text">#FFFFFF</color>
+
+    <color name="gg_emerald">#059669</color>
+    <color name="gg_emerald_soft">#1A059669</color>
+
+    <color name="gg_amber">#D97706</color>
+    <color name="gg_amber_soft">#1AD97706</color>
+
+    <color name="gg_sky">#0284C7</color>
+    <color name="gg_sky_soft">#1A0284C7</color>
+
+    <color name="gg_danger">#DC2626</color>
+    <color name="gg_danger_soft">#16DC2626</color>
+
+    <color name="gg_tile_active_bg">#4F46E5</color>
+    <color name="gg_tile_inactive_bg">#FFFFFF</color>
+    <color name="gg_tile_active_fg">#FFFFFF</color>
+    <color name="gg_tile_inactive_fg">#334155</color>
+
+    <color name="gg_preview_bezel">#1E293B</color>
+    <color name="gg_preview_screen">#0F172A</color>
+    <color name="gg_icon_bg">#4F46E5</color>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.QuietEdge" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/gg_accent</item>
+        <item name="colorOnPrimary">@color/gg_accent_text</item>
+        <item name="colorSecondary">@color/gg_sky</item>
+        <item name="android:windowBackground">@color/gg_bg</item>
+        <item name="android:colorBackground">@color/gg_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/gg_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/gg_light_bars</item>
+        <item name="materialSwitchStyle">@style/Widget.QuietEdge.Switch</item>
+        <item name="sliderStyle">@style/Widget.QuietEdge.Slider</item>
+    </style>
+
+    <style name="Widget.QuietEdge.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="showText">false</item>
+    </style>
+
+    <style name="Widget.QuietEdge.Slider" parent="Widget.Material3.Slider">
+        <item name="labelBehavior">gone</item>
+        <item name="trackHeight">6dp</item>
+        <item name="thumbRadius">9dp</item>
+        <item name="haloRadius">16dp</item>
+        <item name="tickVisible">false</item>
+    </style>
+
+    <style name="Text.QuietEdge.Section" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textColor">@color/gg_text_secondary</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

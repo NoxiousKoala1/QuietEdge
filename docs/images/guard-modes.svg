@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 390" width="1200" height="390">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0F18"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="scr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141E33"/>
+      <stop offset="100%" stop-color="#0D1424"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="390" rx="22" fill="url(#bg)" stroke="#243045" stroke-width="1.5"/>
+
+  <!-- Heading -->
+  <text x="48" y="54" fill="#F1F5F9" font-size="22" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">护栏覆盖模式对比（横屏视频场景）</text>
+  <text x="48" y="80" fill="#94A3B8" font-size="14" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">所有几何矩形统一由 GuardGeometry.kt 实时计算，UI 预览与真实悬浮窗像素级一致</text>
+
+  <!-- Card 1: CORNERS -->
+  <g transform="translate(44, 114)">
+    <rect width="262" height="236" rx="18" fill="#141A25" stroke="#263145"/>
+    <rect x="20" y="24" width="222" height="114" rx="16" fill="#1E293B" stroke="#3B4A63" stroke-width="1.5"/>
+    <rect x="26" y="30" width="210" height="102" rx="11" fill="url(#scr)"/>
+    <rect x="26" y="30" width="80" height="22" rx="4" fill="#6366F1" fill-opacity="0.58" stroke="#A5B4FC" stroke-width="1.4"/>
+    <rect x="156" y="30" width="80" height="22" rx="4" fill="#6366F1" fill-opacity="0.58" stroke="#A5B4FC" stroke-width="1.4"/>
+    <rect x="96" y="124" width="70" height="3" rx="1.5" fill="#FFFFFF" fill-opacity="0.35"/>
+    <text x="131" y="170" fill="#F1F5F9" font-size="16" font-weight="700" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">双侧顶角</text>
+    <text x="131" y="191" fill="#7C8CFF" font-size="12" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">TopZoneMode.CORNERS</text>
+    <text x="131" y="216" fill="#94A3B8" font-size="12" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">保留中间直达区，推荐默认</text>
+  </g>
+
+  <!-- Card 2: FULL_TOP -->
+  <g transform="translate(327, 114)">
+    <rect width="262" height="236" rx="18" fill="#141A25" stroke="#263145"/>
+    <rect x="20" y="24" width="222" height="114" rx="16" fill="#1E293B" stroke="#3B4A63" stroke-width="1.5"/>
+    <rect x="26" y="30" width="210" height="102" rx="11" fill="url(#scr)"/>
+    <rect x="26" y="30" width="210" height="22" rx="4" fill="#6366F1" fill-opacity="0.58" stroke="#A5B4FC" stroke-width="1.4"/>
+    <rect x="96" y="124" width="70" height="3" rx="1.5" fill="#FFFFFF" fill-opacity="0.35"/>
+    <text x="131" y="170" fill="#F1F5F9" font-size="16" font-weight="700" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">全顶部</text>
+    <text x="131" y="191" fill="#7C8CFF" font-size="12" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">TopZoneMode.FULL_TOP</text>
+    <text x="131" y="216" fill="#94A3B8" font-size="12" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">全宽度防护，配合自动下拉</text>
+  </g>
+
+  <!-- Card 3: LEFT_ONLY / RIGHT_ONLY -->
+  <g transform="translate(610, 114)">
+    <rect width="262" height="236" rx="18" fill="#141A25" stroke="#263145"/>
+    <rect x="20" y="24" width="222" height="114" rx="16" fill="#1E293B" stroke="#3B4A63" stroke-width="1.5"/>
+    <rect x="26" y="30" width="210" height="102" rx="11" fill="url(#scr)"/>
+    <rect x="26" y="30" width="82" height="22" rx="4" fill="#6366F1" fill-opacity="0.58" stroke="#A5B4FC" stroke-width="1.4"/>
+    <rect x="154" y="30" width="82" height="22" rx="4" fill="#6366F1" fill-opacity="0.16" stroke="#A5B4FC" stroke-width="1.1" stroke-dasharray="4 3"/>
+    <rect x="96" y="124" width="70" height="3" rx="1.5" fill="#FFFFFF" fill-opacity="0.35"/>
+    <text x="131" y="170" fill="#F1F5F9" font-size="16" font-weight="700" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">仅左侧 / 仅右侧</text>
+    <text x="131" y="191" fill="#7C8CFF" font-size="12" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">LEFT_ONLY / RIGHT_ONLY</text>
+    <text x="131" y="216" fill="#94A3B8" font-size="12" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">只保护惯用手下滑的一侧</text>
+  </g>
+
+  <!-- Card 4: SIDE SHIELD + BACK SAFE -->
+  <g transform="translate(893, 114)">
+    <rect width="262" height="236" rx="18" fill="#141A25" stroke="#263145"/>
+    <rect x="20" y="24" width="222" height="114" rx="16" fill="#1E293B" stroke="#3B4A63" stroke-width="1.5"/>
+    <rect x="26" y="30" width="210" height="102" rx="11" fill="url(#scr)"/>
+    <rect x="26" y="30" width="80" height="22" rx="4" fill="#6366F1" fill-opacity="0.58" stroke="#A5B4FC" stroke-width="1.4"/>
+    <rect x="156" y="30" width="80" height="22" rx="4" fill="#6366F1" fill-opacity="0.58" stroke="#A5B4FC" stroke-width="1.4"/>
+    <rect x="26" y="53" width="12" height="36" rx="2.5" fill="#38BDF8" fill-opacity="0.55" stroke="#7DD3FC" stroke-width="1.2"/>
+    <rect x="224" y="53" width="12" height="36" rx="2.5" fill="#38BDF8" fill-opacity="0.55" stroke="#7DD3FC" stroke-width="1.2"/>
+    <line x1="31" y1="95" x2="31" y2="122" stroke="#34D399" stroke-width="2.6" stroke-dasharray="4 3" stroke-linecap="round"/>
+    <line x1="231" y1="95" x2="231" y2="122" stroke="#34D399" stroke-width="2.6" stroke-dasharray="4 3" stroke-linecap="round"/>
+    <rect x="96" y="124" width="70" height="3" rx="1.5" fill="#FFFFFF" fill-opacity="0.35"/>
+    <text x="131" y="170" fill="#F1F5F9" font-size="16" font-weight="700" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">侧边收窄 + 安全返回</text>
+    <text x="131" y="191" fill="#38BDF8" font-size="12" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">sideShield + avoidBack</text>
+    <text x="131" y="216" fill="#94A3B8" font-size="12" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">下半区留给系统侧滑返回</text>
+  </g>
+</svg>

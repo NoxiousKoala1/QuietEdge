@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuietEdge</string>
+    <string name="app_subtitle">防误触护栏 · 视频手势静默守卫</string>
+
+    <!-- Tiles -->
+    <string name="tile_guard_label">防误触护栏</string>
+    <string name="tile_lock_label">亮度音量锁</string>
+    <string name="tile_subtitle_on">护栏已开启</string>
+    <string name="tile_subtitle_off">已关闭</string>
+    <string name="tile_subtitle_need_perm">需悬浮窗权限</string>
+    <string name="tile_subtitle_locked">已锁定</string>
+    <string name="tile_subtitle_unlocked">未锁定</string>
+
+    <!-- Accessibility -->
+    <string name="accessibility_service_label">防误触护栏 · 通知栏下拉</string>
+    <string name="accessibility_service_desc">仅在顶部防误触护栏检测到下滑手势时，帮您展开系统通知栏。不订阅任何界面事件，不读取任何屏幕内容，零后台性能开销。</string>
+
+    <!-- Foreground Notification -->
+    <string name="notif_channel_name">运行状态</string>
+    <string name="notif_channel_desc">仅在护栏或锁定功能开启时显示极简静音通知，关闭后立即退出。</string>
+    <string name="notif_title_active">防误触护栏运行中</string>
+    <string name="notif_content_idle">点击打开设置</string>
+    <string name="notif_action_stop_all">全部关闭</string>
+    <string name="status_part_overlay">手势护栏</string>
+    <string name="status_part_brightness">亮度锁</string>
+    <string name="status_part_volume">音量锁</string>
+    <string name="status_part_timeout">防熄屏</string>
+
+    <!-- Hero & Master -->
+    <string name="hero_badge_idle">待机 · 零后台占用</string>
+    <string name="hero_badge_active">守护中 · 事件驱动</string>
+    <string name="hero_toggle_title">顶部手势防误触护栏</string>
+    <string name="hero_toggle_desc">拦截下拉通知栏时的误触，防止视频App触发亮度/音量滑动</string>
+    <string name="preview_legend_top">顶部护栏</string>
+    <string name="preview_legend_side">侧边收窄</string>
+    <string name="preview_legend_safe">返回手势区</string>
+    <string name="preview_orient_land">横屏</string>
+    <string name="preview_orient_port">竖屏</string>
+
+    <!-- Tiles Card -->
+    <string name="section_tiles">快捷磁贴</string>
+    <string name="btn_add_tile">添加磁贴</string>
+    <string name="tiles_hint">支持从系统通知栏一键开关护栏或锁定亮度音量</string>
+    <string name="msg_tile_added">已添加到通知栏快捷磁贴</string>
+    <string name="msg_tile_exists">磁贴已在通知栏中</string>
+    <string name="msg_tile_manual">请下拉通知栏 → 编辑 → 拖动「防误触护栏」和「亮度音量锁」到常用区</string>
+
+    <!-- Top Guard Card -->
+    <string name="section_top_guard">顶部护栏范围</string>
+    <string name="mode_corners">双侧顶角</string>
+    <string name="mode_full">全顶部</string>
+    <string name="mode_left">仅左侧</string>
+    <string name="mode_right">仅右侧</string>
+    <string name="label_top_height">护栏高度</string>
+    <string name="label_top_width">单侧宽度</string>
+    <string name="label_preview_tint">显示保护区半透明着色</string>
+    <string name="label_preview_tint_desc">方便对齐播放器手势区，调好后建议关闭实现隐形</string>
+    <string name="label_auto_expand">护栏下滑自动拉出通知栏</string>
+    <string name="label_auto_expand_desc">需要开启零事件辅助开关，一次下滑即可展开通知栏</string>
+    <string name="label_auto_expand_need">未开启辅助服务，当前仅吸收误触</string>
+
+    <!-- Side Guard Card -->
+    <string name="section_side_guard">侧边收窄护栏</string>
+    <string name="label_side_enable">缩小边缘手势判定范围</string>
+    <string name="label_side_enable_desc">在屏幕左右边缘加入透明护栏，避免边缘滑触调亮/音量</string>
+    <string name="label_side_width">护栏厚度</string>
+    <string name="label_avoid_back">避开系统侧滑返回区</string>
+    <string name="label_avoid_back_desc">保留屏幕下半区域给返回手势，互不冲突</string>
+
+    <!-- Locks Card -->
+    <string name="section_locks">系统锁定</string>
+    <string name="lock_brightness_title">系统亮度锁定</string>
+    <string name="lock_brightness_desc">通过 ContentObserver 监听，零轮询自动回弹</string>
+    <string name="lock_brightness_tip">提示：部分视频 App 直接调整窗口亮度（不改动系统设置），搭配「顶部护栏」从入口拦截效果最佳。</string>
+    <string name="lock_volume_title">媒体音量锁定</string>
+    <string name="lock_volume_desc">通过系统广播监听，防误触调节媒体音量</string>
+    <string name="lock_timeout_title">熄屏时间锁定</string>
+    <string name="lock_timeout_desc">开启期间延长屏幕常亮，关闭后自动恢复原设置</string>
+    <string name="btn_capture_current">锁当前</string>
+    <string name="timeout_15m">15分钟</string>
+    <string name="timeout_30m">30分钟</string>
+    <string name="timeout_always">常亮</string>
+    <string name="tile_include_timeout">快捷磁贴同时切换熄屏锁定</string>
+
+    <!-- Permissions Card -->
+    <string name="section_permissions">权限与性能</string>
+    <string name="perm_overlay">悬浮窗权限</string>
+    <string name="perm_overlay_desc">用于绘制透明防误触护栏</string>
+    <string name="perm_write_settings">修改系统设置</string>
+    <string name="perm_write_settings_desc">用于亮度锁定与熄屏时间恢复</string>
+    <string name="perm_accessibility">通知栏辅助（可选）</string>
+    <string name="perm_accessibility_desc">零事件读取，仅用于下滑展开通知栏</string>
+    <string name="perm_notification">通知权限（可选）</string>
+    <string name="perm_notification_desc">显示极简静音运行状态通知</string>
+    <string name="perm_battery">忽略电池优化（可选）</string>
+    <string name="perm_battery_desc">避免后台播放视频时护栏被系统回收</string>
+    <string name="status_granted">已就绪</string>
+    <string name="status_missing">去授权</string>
+    <string name="status_optional">可选开启</string>
+    <string name="footer_efficiency">零轮询 · 零界面采集 · 全部关闭即刻退出进程</string>
+
+    <!-- Prompts -->
+    <string name="msg_need_overlay_perm">请先授予「悬浮窗权限」以启用手势护栏</string>
+    <string name="msg_need_write_perm">请先授予「修改系统设置」以锁定亮度或熄屏时间</string>
+</resources>

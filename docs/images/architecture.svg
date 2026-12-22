@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440">
+  <defs>
+    <linearGradient id="archBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0F18"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,1 L8,4.5 L0,8 Z" fill="#64748B"/>
+    </marker>
+    <marker id="arrowAccent" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,1 L8,4.5 L0,8 Z" fill="#7C8CFF"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="440" rx="22" fill="url(#archBg)" stroke="#243045" stroke-width="1.5"/>
+
+  <text x="48" y="54" fill="#F1F5F9" font-size="22" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">极低开销 · 纯事件驱动架构</text>
+  <text x="48" y="80" fill="#94A3B8" font-size="14" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">无轮询线程 · 无界面树抓取 · 全部开关关闭时自动调用 stopSelf() 退出进程</text>
+
+  <!-- Entry points -->
+  <g transform="translate(48, 128)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect width="220" height="68" rx="14" fill="#141A25" stroke="#334155"/>
+    <text x="110" y="31" fill="#F1F5F9" font-size="15" font-weight="700" text-anchor="middle">MainActivity</text>
+    <text x="110" y="52" fill="#94A3B8" font-size="12" text-anchor="middle">设置界面 · 实时预览</text>
+
+    <rect y="84" width="220" height="68" rx="14" fill="#141A25" stroke="#334155"/>
+    <text x="110" y="115" fill="#F1F5F9" font-size="15" font-weight="700" text-anchor="middle">GuardTileService</text>
+    <text x="110" y="136" fill="#7C8CFF" font-size="12" text-anchor="middle">系统磁贴 · 护栏开关</text>
+
+    <rect y="168" width="220" height="68" rx="14" fill="#141A25" stroke="#334155"/>
+    <text x="110" y="199" fill="#F1F5F9" font-size="15" font-weight="700" text-anchor="middle">LockTileService</text>
+    <text x="110" y="220" fill="#FBBF24" font-size="12" text-anchor="middle">系统磁贴 · 亮度音量锁</text>
+  </g>
+
+  <!-- Arrows to GuardState -->
+  <path d="M 268 162 L 340 232" stroke="#64748B" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 268 246 L 340 246" stroke="#7C8CFF" stroke-width="2" fill="none" marker-end="url(#arrowAccent)"/>
+  <path d="M 268 330 L 340 260" stroke="#64748B" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Center hub: GuardState -->
+  <g transform="translate(346, 178)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect width="196" height="136" rx="18" fill="#1A2240" stroke="#7C8CFF" stroke-width="2"/>
+    <text x="98" y="42" fill="#E0E7FF" font-size="17" font-weight="700" text-anchor="middle">GuardState</text>
+    <text x="98" y="68" fill="#A5B4FC" font-size="12" text-anchor="middle">状态同步 + GuardPrefs</text>
+    <rect x="24" y="84" width="148" height="32" rx="10" fill="#0F172A" stroke="#3B4B80"/>
+    <text x="98" y="105" fill="#34D399" font-size="11.5" font-weight="600" text-anchor="middle">全关 → stopSelf()</text>
+  </g>
+
+  <!-- Arrow to GuardService -->
+  <path d="M 542 246 L 606 246" stroke="#7C8CFF" stroke-width="2.2" fill="none" marker-end="url(#arrowAccent)"/>
+
+  <!-- GuardService -->
+  <g transform="translate(612, 166)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect width="196" height="160" rx="18" fill="#141A25" stroke="#34D399" stroke-width="1.8"/>
+    <text x="98" y="42" fill="#F1F5F9" font-size="16" font-weight="700" text-anchor="middle">GuardService</text>
+    <text x="98" y="66" fill="#34D399" font-size="11.5" font-weight="600" text-anchor="middle">specialUse 静音前台服务</text>
+    <text x="98" y="96" fill="#94A3B8" font-size="12" text-anchor="middle">仅功能开启期间驻留</text>
+    <text x="98" y="118" fill="#94A3B8" font-size="12" text-anchor="middle">通知栏支持一键全关</text>
+    <text x="98" y="140" fill="#64748B" font-size="11" text-anchor="middle">响应屏幕旋转自动重排</text>
+  </g>
+
+  <!-- Arrows to engines -->
+  <path d="M 808 214 L 870 158" stroke="#64748B" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 808 246 L 870 246" stroke="#64748B" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 808 278 L 870 334" stroke="#64748B" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Right engines -->
+  <g transform="translate(876, 118)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect width="276" height="78" rx="14" fill="#141A25" stroke="#6366F1" stroke-width="1.4"/>
+    <text x="18" y="29" fill="#E0E7FF" font-size="14" font-weight="700">GuardOverlayController</text>
+    <text x="18" y="50" fill="#94A3B8" font-size="11.5">WindowManager 透明护栏 · 隐藏时 0 绘制</text>
+    <text x="18" y="67" fill="#7C8CFF" font-size="11">可选零事件下拉辅助 (eventTypes = 0)</text>
+
+    <rect y="94" width="276" height="78" rx="14" fill="#141A25" stroke="#FBBF24" stroke-width="1.4"/>
+    <text x="18" y="123" fill="#FEF3C7" font-size="14" font-weight="700">SystemLocksManager · 亮度/时间</text>
+    <text x="18" y="144" fill="#94A3B8" font-size="11.5">ContentObserver 监听 · 零轮询回弹</text>
+    <text x="18" y="161" fill="#FBBF24" font-size="11">解锁自动恢复原亮度模式与熄屏时间</text>
+
+    <rect y="188" width="276" height="78" rx="14" fill="#141A25" stroke="#38BDF8" stroke-width="1.4"/>
+    <text x="18" y="217" fill="#E0F2FE" font-size="14" font-weight="700">SystemLocksManager · 媒体音量</text>
+    <text x="18" y="238" fill="#94A3B8" font-size="11.5">BroadcastReceiver 监听音量变化广播</text>
+    <text x="18" y="255" fill="#38BDF8" font-size="11">无需额外危险权限，防误触回弹</text>
+  </g>
+</svg>
