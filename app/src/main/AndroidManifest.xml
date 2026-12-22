@@ -25,6 +25,20 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.QuietEdge">
 
+        <!-- LSPosed module metadata (New XSharedPreferences API 93+) -->
+        <meta-data
+            android:name="xposedmodule"
+            android:value="true" />
+        <meta-data
+            android:name="xposeddescription"
+            android:value="解决视频App小窗/分屏失焦暂停、强制窗口亮度，并独立增强指定App私有音轨音量（低开销）" />
+        <meta-data
+            android:name="xposedminversion"
+            android:value="93" />
+        <meta-data
+            android:name="xposedsharedprefs"
+            android:value="true" />
+
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"

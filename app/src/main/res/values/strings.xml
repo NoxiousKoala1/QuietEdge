@@ -103,6 +103,25 @@
     <string name="label_rule_gain">响度增强增益（LoudnessEnhancer）</string>
     <string name="app_boost_tip">说明：QuietEdge 悬浮层全程不抢占焦点或音频焦点。若某个视频 App 切后台/失焦时自动暂停，受 Android 沙盒限制无法由外部拦截，建议在播放器内开启「画中画 / 小窗 / 后台播放」。</string>
 
+    <!-- LSPosed Enhancement Card -->
+    <string name="section_lsp">LSPosed 增强模式（Root / LSP）</string>
+    <string name="lsp_status_active">LSPosed 已激活</string>
+    <string name="lsp_status_inactive">未激活</string>
+    <string name="lsp_inactive_tip">在 LSPosed 中启用 QuietEdge 模块 → 勾选目标视频 App 作用域 → 强行停止并重开目标 App 即可生效（零轮询，不影响未勾选应用）。</string>
+    <string name="lsp_active_tip">修改后下次切入/播放时自动热重载；若部分钩子未生效，请强行停止目标视频 App 后重开。</string>
+    <string name="lsp_block_brightness_title">拦截窗口亮度覆盖</string>
+    <string name="lsp_block_brightness_desc">彻底禁止目标 App 修改 window.screenBrightness，使其严格服从系统亮度与亮度锁</string>
+    <string name="lsp_focus_multi_title">小窗 / 分屏 / 画中画失焦不暂停</string>
+    <string name="lsp_focus_multi_desc">在其他 App 操作时保持窗口焦点状态，防止播放器自动暂停</string>
+    <string name="lsp_focus_always_title">所有场景强制保持焦点</string>
+    <string name="lsp_focus_always_desc">不限于分屏/小窗（注意：部分弹窗或输入法场景建议保持关闭）</string>
+    <string name="lsp_audio_focus_title">拦截音频焦点抢占</string>
+    <string name="lsp_audio_focus_desc">过滤 AUDIOFOCUS_LOSS / TRANSIENT / DUCK，防止其他 App 发声打断或压低视频</string>
+    <string name="lsp_volume_mult_title">内置音轨音量倍率</string>
+    <string name="lsp_volume_mult_desc">直接放大目标 App 的 AudioTrack / MediaPlayer 内部音量（超出 100% 自动转入响度增益）</string>
+    <string name="lsp_gain_db_title">私有音轨响度增益</string>
+    <string name="lsp_gain_db_desc">仅挂载到目标 App 独占的 audioSessionId，完全不影响其他 App</string>
+
     <!-- Permissions Card -->
     <string name="section_permissions">权限与性能</string>
     <string name="perm_overlay">悬浮窗权限</string>

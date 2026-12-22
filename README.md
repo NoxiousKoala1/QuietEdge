@@ -72,7 +72,17 @@
 - 使用 `<queries>` 声明列出桌面应用，无需申请敏感的 `QUERY_ALL_PACKAGES` 权限。
   > **关于「失焦自动暂停」**：`QuietEdge` 悬浮层全程使用 `FLAG_NOT_FOCUSABLE` 且不申请音频焦点，不会打断播放。若某个视频 App 在切后台/失焦时自动暂停，受 Android 沙盒限制普通第三方应用无法阻止其内部回调，建议在播放器内开启「画中画 / 小窗 / 后台播放」。
 
-### 5. 自适应深色 / 浅色 Material You 界面
+### 5. LSPosed 增强模式（v2.0.0 · Root / LSPosed）
+
+在同一安装包内集成了零额外体积的 LSPosed 模块（`compileOnly("de.robv.android.xposed:api:82")` + `xposedsharedprefs`）：
+
+- **拦截窗口亮度覆盖**：Hook `Window.setAttributes()`，将目标 App 设置的非负 `screenBrightness` 重置为 `BRIGHTNESS_OVERRIDE_NONE`，彻底服从系统亮度与亮度锁。
+- **小窗 / 分屏 / 画中画失焦不暂停**：安全拦截 `Activity.onWindowFocusChanged(false)`、`hasWindowFocus()`、`onTopResumedActivityChanged(false)`（不吞掉 `Activity.onPause()`，避免 `SuperNotCalledException`），也可选全局强制保持焦点。
+- **拦截音频焦点抢占**：动态 Hook 目标 App 的 `OnAudioFocusChangeListener`，过滤 `AUDIOFOCUS_LOSS` / `LOSS_TRANSIENT` / `CAN_DUCK`。
+- **真正独立的单个 App 音轨音量增强**：Hook `AudioTrack.setVolume` / `setStereoVolume` / `MediaPlayer.setVolume`（`100%–250%` 倍率），并在 `play()` / `start()` 拿到目标 App 独占的私有 `audioSessionId` 挂载 `LoudnessEnhancer`（`+0 ~ +15 dB`，超出 `100%` 的倍率自动折算为 dB 增益，上限 `+18 dB` 保护扬声器），完全不影响其他 App，释放时自动清理防泄漏。
+- **作用域隔离**：仅在 LSPosed 中勾选的目标视频 App 内生效，未勾选应用零开销。
+
+### 6. 自适应深色 / 浅色 Material You 界面
 
 <p align="center">
   <img src="docs/images/ui-showcase.svg" alt="深浅色界面设计预览" width="100%" />

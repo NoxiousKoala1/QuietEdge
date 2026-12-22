@@ -29,18 +29,22 @@ import com.quietedge.app.data.AppBoostRule
 import com.quietedge.app.data.BrightnessCurve
 import com.quietedge.app.data.BrightnessScale
 import com.quietedge.app.data.GuardConfig
+import com.quietedge.app.data.LspConfig
+import com.quietedge.app.data.LspPrefs
 import com.quietedge.app.data.TimeoutPreset
 import com.quietedge.app.data.TopZoneMode
 import com.quietedge.app.databinding.ActivityMainBinding
 import com.quietedge.app.databinding.ItemAppBoostRuleBinding
 import com.quietedge.app.service.GuardTileService
 import com.quietedge.app.service.LockTileService
+import com.quietedge.app.xposed.LspModuleStatus
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var lspPrefs: LspPrefs
     private var isBindingUi = false
     private var previewLandscape = true
     private var maxMediaVolume = 15
@@ -64,13 +68,17 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        lspPrefs = LspPrefs(this)
+
         applyWindowInsets()
         val (_, maxVol) = SystemLocksManager.getCurrentMediaVolume(this)
         maxMediaVolume = maxVol.coerceAtLeast(1)
         binding.sliderVolume.valueTo = maxMediaVolume.toFloat()
 
         wireControls()
+        wireLspControls()
         renderConfig(GuardState.getConfig(this))
+        renderLspConfig(lspPrefs.load())
         refreshPermissions()
     }
 
@@ -82,6 +90,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         renderConfig(GuardState.getConfig(this))
+        renderLspConfig(lspPrefs.load())
         refreshPermissions()
         GuardState.requestTileRefresh(this)
     }
@@ -846,6 +855,89 @@ class MainActivity : AppCompatActivity() {
                     .show()
             }
         }.start()
+    }
+
+    private fun wireLspControls() = with(binding) {
+        switchLspBrightness.setOnCheckedChangeListener { button, checked ->
+            if (isBindingUi) return@setOnCheckedChangeListener
+            tick(button)
+            updateLspConfig { it.copy(blockWindowBrightness = checked) }
+        }
+        switchLspFocusMulti.setOnCheckedChangeListener { button, checked ->
+            if (isBindingUi) return@setOnCheckedChangeListener
+            tick(button)
+            updateLspConfig { it.copy(keepFocusInMultiWindow = checked) }
+        }
+        switchLspFocusAlways.setOnCheckedChangeListener { button, checked ->
+            if (isBindingUi) return@setOnCheckedChangeListener
+            tick(button)
+            updateLspConfig { it.copy(keepFocusAlways = checked) }
+        }
+        switchLspAudioFocus.setOnCheckedChangeListener { button, checked ->
+            if (isBindingUi) return@setOnCheckedChangeListener
+            tick(button)
+            updateLspConfig { it.copy(blockAudioFocusLoss = checked) }
+        }
+        sliderLspVolume.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser || isBindingUi) return@addOnChangeListener
+            val pct = value.roundToInt().coerceIn(
+                LspConfig.MIN_VOLUME_PERCENT,
+                LspConfig.MAX_VOLUME_PERCENT
+            )
+            tvLspVolumeVal.text = "$pct%"
+            updateLspConfig { it.copy(audioVolumeBoostPercent = pct) }
+        }
+        sliderLspGain.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser || isBindingUi) return@addOnChangeListener
+            val db = value.roundToInt().coerceIn(LspConfig.MIN_GAIN_DB, LspConfig.MAX_GAIN_DB)
+            tvLspGainVal.text = "+$db dB"
+            updateLspConfig { it.copy(audioGainDb = db) }
+        }
+    }
+
+    private fun updateLspConfig(transform: (LspConfig) -> LspConfig) {
+        val updated = lspPrefs.save(transform(lspPrefs.load()))
+        renderLspConfig(updated)
+    }
+
+    private fun renderLspConfig(cfg: LspConfig) = with(binding) {
+        val active = LspModuleStatus.isActivated()
+        tvLspStatusBadge.text = getString(
+            if (active) R.string.lsp_status_active else R.string.lsp_status_inactive
+        )
+        tvLspStatusBadge.setTextColor(
+            ContextCompat.getColor(
+                this@MainActivity,
+                if (active) R.color.gg_emerald else R.color.gg_amber
+            )
+        )
+        tvLspStatusBadge.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(
+                this@MainActivity,
+                if (active) R.color.gg_emerald_soft else R.color.gg_amber_soft
+            )
+        )
+        tvLspTip.text = getString(if (active) R.string.lsp_active_tip else R.string.lsp_inactive_tip)
+
+        isBindingUi = true
+        try {
+            switchLspBrightness.isChecked = cfg.blockWindowBrightness
+            switchLspFocusMulti.isChecked = cfg.keepFocusInMultiWindow
+            switchLspFocusAlways.isChecked = cfg.keepFocusAlways
+            switchLspAudioFocus.isChecked = cfg.blockAudioFocusLoss
+
+            val snappedVol = ((cfg.audioVolumeBoostPercent / 10f).roundToInt() * 10)
+                .coerceIn(LspConfig.MIN_VOLUME_PERCENT, LspConfig.MAX_VOLUME_PERCENT)
+            sliderLspVolume.value = snappedVol.toFloat()
+            tvLspVolumeVal.text = "${cfg.audioVolumeBoostPercent}%"
+
+            sliderLspGain.value = cfg.audioGainDb
+                .coerceIn(LspConfig.MIN_GAIN_DB, LspConfig.MAX_GAIN_DB)
+                .toFloat()
+            tvLspGainVal.text = "+${cfg.audioGainDb} dB"
+        } finally {
+            isBindingUi = false
+        }
     }
 
     private fun tick(view: View) {
