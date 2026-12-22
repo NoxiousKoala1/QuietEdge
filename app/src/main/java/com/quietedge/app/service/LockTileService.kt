@@ -9,9 +9,8 @@ import com.quietedge.app.R
 import com.quietedge.app.core.GuardState
 import com.quietedge.app.core.PermissionHelper
 import com.quietedge.app.core.SystemLocksManager
-import com.quietedge.app.data.GuardConfig
+import com.quietedge.app.data.BrightnessScale
 import com.quietedge.app.ui.MainActivity
-import kotlin.math.roundToInt
 
 /**
  * Quick Settings Tile 2: One-tap lock/unlock for current brightness, media volume
@@ -71,7 +70,12 @@ class LockTileService : TileService() {
             tile.subtitle = if (active) {
                 val parts = ArrayList<String>(2)
                 if (cfg.brightnessLockEnabled) {
-                    val pct = (cfg.lockedBrightness * 100f / GuardConfig.MAX_BRIGHTNESS).roundToInt()
+                    val range = BrightnessScale.detectRange(this)
+                    val pct = BrightnessScale.rawToPercent(
+                        cfg.lockedBrightness,
+                        range,
+                        cfg.brightnessCurve
+                    )
                     parts.add("亮$pct%")
                 }
                 if (cfg.volumeLockEnabled) {

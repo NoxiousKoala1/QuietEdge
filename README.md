@@ -43,7 +43,7 @@
 - **尺寸精细可调**：护栏高度 `24–96 dp`、单侧宽度 `20%–50%`，实时预览画布与真实悬浮窗共享同一份 [`GuardGeometry`](app/src/main/java/com/quietedge/app/data/GuardGeometry.kt) 坐标计算。
 - **半透明着色预览**：调试时开启着色方便对齐播放器手势区，对齐后关闭即可完全隐形（且**零 GPU 绘制开销**）。
 - **护栏下滑自动拉出通知栏**：可选开启零事件辅助服务，在护栏区域轻轻下滑即可直接展开系统通知栏。
-- **侧边收窄护栏**：可在左右边缘增加 `8–44 dp` 透明保护条缩小视频 App 手势判定范围，并默认**避开系统侧滑返回区**（保留横屏下 `42%` / 竖屏下 `50%` 区域给系统返回手势）。
+- **侧边收窄护栏**：可在左右边缘增加 `8–120 dp` 透明保护条缩小视频 App 手势判定范围，并默认**避开系统侧滑返回区**（保留横屏下 `42%` / 竖屏下 `50%` 区域给系统返回手势）。
 - **横竖屏与挖孔屏适配**：监听 `onConfigurationChanged` 自动重算位置，支持 `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`。
 
 ### 2. 系统快捷磁贴（Quick Settings Tiles）
@@ -58,8 +58,8 @@
 
 ### 3. 事件驱动锁定（亮度 / 音量 / 熄屏时间）
 
-- **系统亮度锁定**：注册 `ContentObserver` 监听 `SCREEN_BRIGHTNESS` 与 `SCREEN_BRIGHTNESS_MODE`，零轮询回弹；解锁后自动恢复锁定前的亮度与自动亮度开关。
-  > **诚实说明**：受 Android 安全机制限制，部分视频 App 直接修改的是**窗口亮度**（`WindowManager.LayoutParams.screenBrightness`），而非系统亮度设置。此类 App 搭配「顶部防误触护栏」从手势入口阻断效果最佳。
+- **系统亮度锁定**：自动探测机型真实亮度上限（兼容 `255` / `1023` / `2047` / `4095` 等 OEM 扩展范围），默认采用 **AOSP 对数/伽马曲线**（可切换线性）精准对齐系统亮度滑条，并同时监听 `SCREEN_BRIGHTNESS`、`SCREEN_BRIGHTNESS_MODE` 与 `screen_brightness_float` 零轮询回弹；解锁后自动恢复锁定前的亮度与自动亮度开关。
+  > **说明**：受 Android 安全机制限制，部分视频 App 直接修改的是**窗口亮度**（`WindowManager.LayoutParams.screenBrightness`），普通第三方应用无法拦截该 API。可搭配：① 加宽顶部/侧边护栏从入口拦截误触；② 开启可选的 **「防刺眼压暗层」**（点击穿透，上限 65% 以确保 Android 12+ 触控正常穿透）。
 - **媒体音量锁定**：注册 `BroadcastReceiver` 监听 `android.media.VOLUME_CHANGED_ACTION`，无需额外危险权限，防误触回弹。
 - **熄屏时间锁定**：支持临时设为 `15 分钟` / `30 分钟` / `常亮`，关闭锁定后自动还原系统原本的熄屏超时设置。
 

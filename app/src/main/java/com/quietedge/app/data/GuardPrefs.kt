@@ -21,8 +21,11 @@ class GuardPrefs(context: Context) {
         avoidBackGesture = prefs.getBoolean(KEY_AVOID_BACK_GESTURE, true),
         showPreviewTint = prefs.getBoolean(KEY_SHOW_PREVIEW_TINT, false),
         autoExpandShade = prefs.getBoolean(KEY_AUTO_EXPAND_SHADE, true),
+        dimOverlayEnabled = prefs.getBoolean(KEY_DIM_OVERLAY_ENABLED, false),
+        dimOverlayPercent = prefs.getInt(KEY_DIM_OVERLAY_PERCENT, GuardConfig.DEFAULT_DIM_PERCENT),
         brightnessLockEnabled = prefs.getBoolean(KEY_BRIGHTNESS_LOCK_ENABLED, false),
         lockedBrightness = prefs.getInt(KEY_LOCKED_BRIGHTNESS, GuardConfig.DEFAULT_BRIGHTNESS),
+        brightnessCurve = BrightnessCurve.fromId(prefs.getInt(KEY_BRIGHTNESS_CURVE, BrightnessCurve.AOSP_LOG.id)),
         volumeLockEnabled = prefs.getBoolean(KEY_VOLUME_LOCK_ENABLED, false),
         lockedVolume = prefs.getInt(KEY_LOCKED_VOLUME, -1),
         timeoutLockEnabled = prefs.getBoolean(KEY_TIMEOUT_LOCK_ENABLED, false),
@@ -42,8 +45,11 @@ class GuardPrefs(context: Context) {
             .putBoolean(KEY_AVOID_BACK_GESTURE, c.avoidBackGesture)
             .putBoolean(KEY_SHOW_PREVIEW_TINT, c.showPreviewTint)
             .putBoolean(KEY_AUTO_EXPAND_SHADE, c.autoExpandShade)
+            .putBoolean(KEY_DIM_OVERLAY_ENABLED, c.dimOverlayEnabled)
+            .putInt(KEY_DIM_OVERLAY_PERCENT, c.dimOverlayPercent)
             .putBoolean(KEY_BRIGHTNESS_LOCK_ENABLED, c.brightnessLockEnabled)
             .putInt(KEY_LOCKED_BRIGHTNESS, c.lockedBrightness)
+            .putInt(KEY_BRIGHTNESS_CURVE, c.brightnessCurve.id)
             .putBoolean(KEY_VOLUME_LOCK_ENABLED, c.volumeLockEnabled)
             .putInt(KEY_LOCKED_VOLUME, c.lockedVolume)
             .putBoolean(KEY_TIMEOUT_LOCK_ENABLED, c.timeoutLockEnabled)
@@ -51,6 +57,12 @@ class GuardPrefs(context: Context) {
             .putBoolean(KEY_TILE_INCLUDE_TIMEOUT, c.tileIncludeTimeout)
             .apply()
     }
+
+    var detectedMaxBrightness: Int
+        get() = prefs.getInt(KEY_DETECTED_MAX_BRIGHTNESS, GuardConfig.MAX_BRIGHTNESS)
+        set(value) = prefs.edit()
+            .putInt(KEY_DETECTED_MAX_BRIGHTNESS, value.coerceIn(255, GuardConfig.MAX_BRIGHTNESS_CEILING))
+            .apply()
 
     // Saved original system values so unlocking restores the user's prior state cleanly.
     var savedBrightnessMode: Int
@@ -88,15 +100,19 @@ class GuardPrefs(context: Context) {
         private const val KEY_AVOID_BACK_GESTURE = "avoid_back_gesture"
         private const val KEY_SHOW_PREVIEW_TINT = "show_preview_tint"
         private const val KEY_AUTO_EXPAND_SHADE = "auto_expand_shade"
+        private const val KEY_DIM_OVERLAY_ENABLED = "dim_overlay_enabled"
+        private const val KEY_DIM_OVERLAY_PERCENT = "dim_overlay_percent"
 
         private const val KEY_BRIGHTNESS_LOCK_ENABLED = "brightness_lock_enabled"
         private const val KEY_LOCKED_BRIGHTNESS = "locked_brightness"
+        private const val KEY_BRIGHTNESS_CURVE = "brightness_curve"
         private const val KEY_VOLUME_LOCK_ENABLED = "volume_lock_enabled"
         private const val KEY_LOCKED_VOLUME = "locked_volume"
         private const val KEY_TIMEOUT_LOCK_ENABLED = "timeout_lock_enabled"
         private const val KEY_TIMEOUT_PRESET = "timeout_preset"
         private const val KEY_TILE_INCLUDE_TIMEOUT = "tile_include_timeout"
 
+        private const val KEY_DETECTED_MAX_BRIGHTNESS = "detected_max_brightness"
         private const val KEY_SAVED_BRIGHTNESS_MODE = "saved_brightness_mode"
         private const val KEY_SAVED_BRIGHTNESS = "saved_brightness"
         private const val KEY_SAVED_SCREEN_TIMEOUT = "saved_screen_timeout"

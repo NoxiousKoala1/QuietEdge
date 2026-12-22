@@ -23,6 +23,8 @@ import com.quietedge.app.R
 import com.quietedge.app.core.GuardState
 import com.quietedge.app.core.PermissionHelper
 import com.quietedge.app.core.SystemLocksManager
+import com.quietedge.app.data.BrightnessCurve
+import com.quietedge.app.data.BrightnessScale
 import com.quietedge.app.data.GuardConfig
 import com.quietedge.app.data.TimeoutPreset
 import com.quietedge.app.data.TopZoneMode
@@ -254,16 +256,53 @@ class MainActivity : AppCompatActivity() {
 
         sliderBrightness.addOnChangeListener { _, value, fromUser ->
             if (!fromUser || isBindingUi) return@addOnChangeListener
-            val b = value.roundToInt().coerceIn(GuardConfig.MIN_BRIGHTNESS, GuardConfig.MAX_BRIGHTNESS)
-            tvBrightnessVal.text = "${brightnessPercent(b)}%"
-            GuardState.update(this@MainActivity) { it.copy(lockedBrightness = b) }
+            val pct = value.roundToInt().coerceIn(1, 100)
+            val cfg = GuardState.getConfig(this@MainActivity)
+            val range = BrightnessScale.detectRange(this@MainActivity)
+            val raw = BrightnessScale.percentToRaw(pct, range, cfg.brightnessCurve)
+            tvBrightnessVal.text = "$pct%"
+            tvBrightnessRaw.text = "系统原始值：$raw / ${range.max}"
+            GuardState.update(this@MainActivity) { it.copy(lockedBrightness = raw) }
         }
 
         btnCaptureBrightness.setOnClickListener {
             tick(it)
-            val b = SystemLocksManager.getCurrentSystemBrightness(this@MainActivity)
-            GuardState.update(this@MainActivity) { it.copy(lockedBrightness = b) }
-            toast("已锁定当前亮度 ${brightnessPercent(b)}%")
+            val range = BrightnessScale.detectRange(this@MainActivity)
+            val b = BrightnessScale.readCurrentRaw(this@MainActivity, range)
+            val cfg = GuardState.update(this@MainActivity) { it.copy(lockedBrightness = b) }
+            val pct = BrightnessScale.rawToPercent(b, range, cfg.brightnessCurve)
+            toast("已锁定当前亮度 $pct% ($b/${range.max})")
+        }
+
+        segCurveLog.setOnClickListener {
+            tick(it)
+            GuardState.update(this@MainActivity) { it.copy(brightnessCurve = BrightnessCurve.AOSP_LOG) }
+        }
+        segCurveLinear.setOnClickListener {
+            tick(it)
+            GuardState.update(this@MainActivity) { it.copy(brightnessCurve = BrightnessCurve.LINEAR) }
+        }
+
+        // Anti-glare dim overlay (touch-through)
+        switchDimOverlay.setOnCheckedChangeListener { button, checked ->
+            if (isBindingUi) return@setOnCheckedChangeListener
+            if (checked && !PermissionHelper.canDrawOverlays(this@MainActivity)) {
+                isBindingUi = true
+                button.isChecked = false
+                isBindingUi = false
+                toast(getString(R.string.msg_need_overlay_perm))
+                startActivity(PermissionHelper.overlaySettingsIntent(this@MainActivity))
+                return@setOnCheckedChangeListener
+            }
+            tick(button)
+            GuardState.update(this@MainActivity) { it.copy(dimOverlayEnabled = checked) }
+        }
+
+        sliderDimPercent.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser || isBindingUi) return@addOnChangeListener
+            val pct = value.roundToInt().coerceIn(GuardConfig.MIN_DIM_PERCENT, GuardConfig.MAX_DIM_PERCENT)
+            tvDimPercentVal.text = "$pct%"
+            GuardState.update(this@MainActivity) { it.copy(dimOverlayPercent = pct) }
         }
 
         // Volume lock
@@ -400,7 +439,10 @@ class MainActivity : AppCompatActivity() {
 
             // Side details visibility
             val snappedSide = (config.sideWidthDp / 2f).roundToInt() * 2
-            sliderSideWidth.value = snappedSide.coerceIn(8, 44).toFloat()
+            sliderSideWidth.value = snappedSide.coerceIn(
+                GuardConfig.MIN_SIDE_WIDTH_DP,
+                GuardConfig.MAX_SIDE_WIDTH_DP
+            ).toFloat()
             tvSideWidthVal.text = "${config.sideWidthDp} dp"
             layoutSideDetails.alpha = if (config.sideShieldEnabled) 1f else 0.45f
 
@@ -418,11 +460,24 @@ class MainActivity : AppCompatActivity() {
                 )
             )
 
-            // Brightness slider
-            sliderBrightness.value = config.lockedBrightness
-                .coerceIn(GuardConfig.MIN_BRIGHTNESS, GuardConfig.MAX_BRIGHTNESS)
+            // Brightness slider (1..100% in selected curve, mapped to real OEM range)
+            val bRange = BrightnessScale.detectRange(this@MainActivity)
+            val clampedRaw = bRange.clamp(config.lockedBrightness)
+            val bPct = BrightnessScale.rawToPercent(clampedRaw, bRange, config.brightnessCurve)
+                .coerceIn(1, 100)
+            sliderBrightness.value = bPct.toFloat()
+            tvBrightnessVal.text = "$bPct%"
+            tvBrightnessRaw.text = "系统原始值：$clampedRaw / ${bRange.max}"
+            styleSegment(segCurveLog, config.brightnessCurve == BrightnessCurve.AOSP_LOG)
+            styleSegment(segCurveLinear, config.brightnessCurve == BrightnessCurve.LINEAR)
+
+            // Anti-glare dim overlay
+            switchDimOverlay.isChecked = config.dimOverlayEnabled
+            sliderDimPercent.value = config.dimOverlayPercent
+                .coerceIn(GuardConfig.MIN_DIM_PERCENT, GuardConfig.MAX_DIM_PERCENT)
                 .toFloat()
-            tvBrightnessVal.text = "${brightnessPercent(config.lockedBrightness)}%"
+            tvDimPercentVal.text = "${config.dimOverlayPercent}%"
+            layoutDimSlider.alpha = if (config.dimOverlayEnabled) 1f else 0.45f
 
             // Volume slider
             val effectiveVol = if (config.lockedVolume >= 0) {
@@ -453,7 +508,7 @@ class MainActivity : AppCompatActivity() {
 
             val lockSub = if (config.anyLockEnabled) {
                 val parts = ArrayList<String>(2)
-                if (config.brightnessLockEnabled) parts.add("亮${brightnessPercent(config.lockedBrightness)}%")
+                if (config.brightnessLockEnabled) parts.add("亮$bPct%")
                 if (config.volumeLockEnabled) parts.add("音$effectiveVol")
                 parts.joinToString(" · ").ifEmpty { getString(R.string.tile_subtitle_locked) }
             } else {
@@ -620,9 +675,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-
-    private fun brightnessPercent(value: Int): Int =
-        ((value * 100f) / GuardConfig.MAX_BRIGHTNESS).roundToInt().coerceIn(1, 100)
 
     private fun tick(view: View) {
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)

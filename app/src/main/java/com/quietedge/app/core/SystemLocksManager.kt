@@ -10,12 +10,14 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import com.quietedge.app.data.BrightnessRange
+import com.quietedge.app.data.BrightnessScale
 import com.quietedge.app.data.GuardConfig
 import com.quietedge.app.data.GuardPrefs
 
 /**
  * Zero-polling event-driven lock controller for:
- * - System brightness (ContentObserver on SCREEN_BRIGHTNESS)
+ * - System brightness (ContentObserver on SCREEN_BRIGHTNESS, SCREEN_BRIGHTNESS_MODE, and screen_brightness_float)
  * - Media volume (BroadcastReceiver on VOLUME_CHANGED_ACTION)
  * - Screen off timeout (writes setting once on lock, restores on unlock)
  */
@@ -49,6 +51,15 @@ class SystemLocksManager(private val context: Context) {
     }
 
     private val brightnessModeObserver = object : ContentObserver(mainHandler) {
+        override fun onChange(selfChange: Boolean) {
+            if (isApplyingBrightness) return
+            val cfg = currentConfig
+            if (!cfg.brightnessLockEnabled || !PermissionHelper.canWriteSettings(appContext)) return
+            enforceBrightness(cfg.lockedBrightness)
+        }
+    }
+
+    private val brightnessFloatObserver = object : ContentObserver(mainHandler) {
         override fun onChange(selfChange: Boolean) {
             if (isApplyingBrightness) return
             val cfg = currentConfig
@@ -131,6 +142,11 @@ class SystemLocksManager(private val context: Context) {
                 false,
                 brightnessModeObserver
             )
+            // Android 10+ / OEM ROMs may update float brightness instead of int directly.
+            val floatUri = Settings.System.getUriFor(BrightnessScale.SYSTEM_BRIGHTNESS_FLOAT_KEY)
+            if (floatUri != null) {
+                resolver.registerContentObserver(floatUri, false, brightnessFloatObserver)
+            }
             brightnessObserverRegistered = true
         } catch (_: SecurityException) {
             brightnessObserverRegistered = false
@@ -142,6 +158,7 @@ class SystemLocksManager(private val context: Context) {
         try {
             resolver.unregisterContentObserver(brightnessObserver)
             resolver.unregisterContentObserver(brightnessModeObserver)
+            resolver.unregisterContentObserver(brightnessFloatObserver)
         } catch (_: IllegalArgumentException) {
         } finally {
             brightnessObserverRegistered = false
@@ -177,17 +194,15 @@ class SystemLocksManager(private val context: Context) {
                 resolver,
                 Settings.System.SCREEN_BRIGHTNESS_MODE
             )
-            prefs.savedBrightness = Settings.System.getInt(
-                resolver,
-                Settings.System.SCREEN_BRIGHTNESS
-            )
+            prefs.savedBrightness = BrightnessScale.readCurrentRaw(appContext)
         } catch (_: Settings.SettingNotFoundException) {
         }
     }
 
     private fun enforceBrightness(targetBrightness: Int) {
         if (!PermissionHelper.canWriteSettings(appContext)) return
-        val clamped = targetBrightness.coerceIn(GuardConfig.MIN_BRIGHTNESS, GuardConfig.MAX_BRIGHTNESS)
+        val range = BrightnessScale.detectRange(appContext)
+        val clamped = range.clamp(targetBrightness)
         try {
             isApplyingBrightness = true
             val mode = Settings.System.getInt(
@@ -217,9 +232,10 @@ class SystemLocksManager(private val context: Context) {
         val savedValue = prefs.savedBrightness
         prefs.clearSavedBrightness()
         if (savedMode < 0 || !PermissionHelper.canWriteSettings(appContext)) return
+        val range = BrightnessScale.detectRange(appContext)
         try {
             isApplyingBrightness = true
-            if (savedValue in GuardConfig.MIN_BRIGHTNESS..GuardConfig.MAX_BRIGHTNESS) {
+            if (savedValue in range.min..range.max) {
                 Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, savedValue)
             }
             Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, savedMode)
@@ -288,12 +304,11 @@ class SystemLocksManager(private val context: Context) {
         private const val ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
         private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
 
-        fun getCurrentSystemBrightness(context: Context): Int = try {
-            Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS)
-                .coerceIn(GuardConfig.MIN_BRIGHTNESS, GuardConfig.MAX_BRIGHTNESS)
-        } catch (_: Throwable) {
-            GuardConfig.DEFAULT_BRIGHTNESS
-        }
+        fun getBrightnessRange(context: Context): BrightnessRange =
+            BrightnessScale.detectRange(context)
+
+        fun getCurrentSystemBrightness(context: Context): Int =
+            BrightnessScale.readCurrentRaw(context)
 
         fun getCurrentMediaVolume(context: Context): Pair<Int, Int> {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager

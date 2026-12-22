@@ -42,6 +42,7 @@ class GuardService : Service() {
             GuardState.update(this) { cfg ->
                 cfg.copy(
                     overlayEnabled = false,
+                    dimOverlayEnabled = false,
                     brightnessLockEnabled = false,
                     volumeLockEnabled = false,
                     timeoutLockEnabled = false
@@ -117,8 +118,9 @@ class GuardService : Service() {
     }
 
     private fun buildNotification(config: GuardConfig): Notification {
-        val activeParts = ArrayList<String>(4)
+        val activeParts = ArrayList<String>(5)
         if (config.overlayEnabled) activeParts.add(getString(R.string.status_part_overlay))
+        if (config.dimOverlayEnabled) activeParts.add(getString(R.string.status_part_dim))
         if (config.brightnessLockEnabled) activeParts.add(getString(R.string.status_part_brightness))
         if (config.volumeLockEnabled) activeParts.add(getString(R.string.status_part_volume))
         if (config.timeoutLockEnabled) activeParts.add(getString(R.string.status_part_timeout))

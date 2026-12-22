@@ -19,8 +19,10 @@ import com.quietedge.app.service.ShadeAccessibilityService
 import kotlin.math.abs
 
 /**
- * Manages ultra-lightweight WindowManager overlay strips that absorb accidental vertical swipes
- * before underlying video players see them. Zero draw calls when preview tint is disabled.
+ * Manages ultra-lightweight WindowManager overlays:
+ * 1. Transparent/tinted touch-absorbing strips along top/side edges.
+ * 2. Optional full-screen touch-through anti-glare dim layer (caps visual brightness even when
+ *    video players override `window.attributes.screenBrightness`).
  */
 class GuardOverlayController(private val context: Context) {
 
@@ -30,16 +32,27 @@ class GuardOverlayController(private val context: Context) {
     private val swipeTriggerPx = 16f * density
 
     private val activeViews = ArrayList<View>(4)
+    private var dimView: View? = null
     private var lastConfig: GuardConfig? = null
 
     fun applyConfig(config: GuardConfig) {
         lastConfig = config
-        if (!config.overlayEnabled || !PermissionHelper.canDrawOverlays(appContext)) {
+        if (!PermissionHelper.canDrawOverlays(appContext)) {
             removeAllViews()
             return
         }
 
         val (screenW, screenH) = getRealScreenSize()
+
+        // 1. Optional touch-through anti-glare dim overlay (keeps all taps/swipes passing straight through).
+        syncDimOverlay(config, screenW, screenH)
+
+        // 2. Touch-absorbing gesture guard strips.
+        if (!config.overlayEnabled) {
+            removeGuardViews()
+            return
+        }
+
         val isLandscape = appContext.resources.configuration.orientation ==
             Configuration.ORIENTATION_LANDSCAPE || screenW > screenH
 
@@ -49,12 +62,17 @@ class GuardOverlayController(private val context: Context) {
 
     fun onConfigurationChanged() {
         val cfg = lastConfig ?: return
-        if (cfg.overlayEnabled) {
+        if (cfg.overlayEnabled || cfg.dimOverlayEnabled) {
             applyConfig(cfg)
         }
     }
 
     fun removeAllViews() {
+        removeGuardViews()
+        removeDimView()
+    }
+
+    private fun removeGuardViews() {
         for (view in activeViews) {
             try {
                 windowManager.removeViewImmediate(view)
@@ -62,6 +80,90 @@ class GuardOverlayController(private val context: Context) {
             }
         }
         activeViews.clear()
+    }
+
+    private fun syncDimOverlay(config: GuardConfig, screenW: Int, screenH: Int) {
+        if (!config.dimOverlayEnabled) {
+            removeDimView()
+            return
+        }
+
+        val alpha = (config.dimOverlayPercent.coerceIn(
+            GuardConfig.MIN_DIM_PERCENT,
+            GuardConfig.MAX_DIM_PERCENT
+        ) / 100f)
+
+        val params = buildDimLayoutParams(screenW, screenH, alpha)
+        val existing = dimView
+        if (existing != null) {
+            try {
+                windowManager.updateViewLayout(existing, params)
+            } catch (_: Throwable) {
+                removeDimView()
+                attachDimView(params)
+            }
+        } else {
+            attachDimView(params)
+        }
+    }
+
+    private fun attachDimView(params: WindowManager.LayoutParams) {
+        val view = View(appContext).apply {
+            setBackgroundColor(Color.BLACK)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        try {
+            windowManager.addView(view, params)
+            dimView = view
+        } catch (_: Throwable) {
+            dimView = null
+        }
+    }
+
+    private fun removeDimView() {
+        val view = dimView ?: return
+        try {
+            windowManager.removeViewImmediate(view)
+        } catch (_: Throwable) {
+        } finally {
+            dimView = null
+        }
+    }
+
+    private fun buildDimLayoutParams(
+        screenW: Int,
+        screenH: Int,
+        dimAlpha: Float
+    ): WindowManager.LayoutParams {
+        val windowType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+
+        val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+
+        return WindowManager.LayoutParams(
+            screenW,
+            screenH,
+            windowType,
+            flags,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = 0
+            y = 0
+            // Window-level alpha stays <= 0.65f so Android 12+ always lets touches pass through.
+            alpha = dimAlpha.coerceIn(0.05f, 0.65f)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
     }
 
     private fun syncViews(zones: List<ZoneRect>, config: GuardConfig) {
@@ -83,7 +185,6 @@ class GuardOverlayController(private val context: Context) {
                 try {
                     windowManager.updateViewLayout(existing, params)
                 } catch (_: Throwable) {
-                    // View may have been detached by system; recreate cleanly.
                     reattachView(index, existing, params)
                 }
             } else {
@@ -169,7 +270,6 @@ class GuardOverlayController(private val context: Context) {
     @SuppressLint("ClickableViewAccessibility")
     private fun configureTouchListener(view: View, rect: ZoneRect, autoExpandShade: Boolean) {
         if (!rect.isTopZone || !autoExpandShade) {
-            // Pure touch absorber: consumes motion events so video app never triggers brightness/volume.
             view.setOnTouchListener { _, _ -> true }
             return
         }

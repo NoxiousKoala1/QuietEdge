@@ -23,6 +23,7 @@
     <string name="notif_content_idle">点击打开设置</string>
     <string name="notif_action_stop_all">全部关闭</string>
     <string name="status_part_overlay">手势护栏</string>
+    <string name="status_part_dim">压暗层</string>
     <string name="status_part_brightness">亮度锁</string>
     <string name="status_part_volume">音量锁</string>
     <string name="status_part_timeout">防熄屏</string>
@@ -71,8 +72,12 @@
     <!-- Locks Card -->
     <string name="section_locks">系统锁定</string>
     <string name="lock_brightness_title">系统亮度锁定</string>
-    <string name="lock_brightness_desc">通过 ContentObserver 监听，零轮询自动回弹</string>
-    <string name="lock_brightness_tip">提示：部分视频 App 直接调整窗口亮度（不改动系统设置），搭配「顶部护栏」从入口拦截效果最佳。</string>
+    <string name="lock_brightness_desc">自动识别机型亮度上限（如 255 / 2047 / 4095），监听数值与浮点亮度零轮询回弹</string>
+    <string name="curve_aosp_log">AOSP对数（匹配系统条）</string>
+    <string name="curve_linear">线性比例</string>
+    <string name="lock_brightness_tip">说明：部分视频 App 在播放时直接设置「窗口亮度」（window.attributes.screenBrightness），Android 不允许第三方普通应用拦截该 API。可结合：① 加宽侧边/顶部护栏从入口拦截误触；② 开启下方「防刺眼压暗层」视觉压暗画面。</string>
+    <string name="dim_overlay_title">防刺眼压暗层（穿透点击）</string>
+    <string name="dim_overlay_desc">即使视频 App 强制拉高窗口亮度，也能通过透明暗层压低观感；上限 65% 确保触控正常穿透</string>
     <string name="lock_volume_title">媒体音量锁定</string>
     <string name="lock_volume_desc">通过系统广播监听，防误触调节媒体音量</string>
     <string name="lock_timeout_title">熄屏时间锁定</string>
